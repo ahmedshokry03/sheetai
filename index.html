@@ -5465,11 +5465,9 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <script id="v29-js">
 /* v29: job-based template library (Arabic names, "القالب ده ليه؟", example data + live formulas) */
 (function(){
-  var A = window.__app;
-  if (!A || !A.TEMPLATES || !A.addTemplate) return;
-  var T = A.TEMPLATES;
-
-  function reg(id, obj){ if (!T[id]) T[id] = obj; }
+  var APP = null, T = null, PENDING = [];
+  function reg(id, obj){ PENDING.push([id, obj]); }
+  function flush(){ for (var i=0;i<PENDING.length;i++){ var p=PENDING[i]; if(!T[p[0]]) T[p[0]]=p[1]; } }
 
   reg('cs_tickets', {
     cat: 'trade',
@@ -5608,7 +5606,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       c.onclick = function(){
         close();
         try {
-          A.addTemplate(j.id);
+          APP.addTemplate(j.id);
           toast('فتحت قالب: ' + j.name);
         } catch (err) {
           toast('مقدرتش أفتح القالب: ' + (err && err.message ? err.message : 'خطأ'));
@@ -5646,7 +5644,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     row.appendChild(el('span','lb','شغلك إيه؟'));
     JOBS.slice(0,6).forEach(function(j){
       var c = el('button','sj-chip', j.ico + ' ' + j.name); c.type='button';
-      c.onclick = function(){ try { A.addTemplate(j.id); toast('فتحت قالب: ' + j.name); } catch(err){ toast('مش قادر أفتح القالب'); } };
+      c.onclick = function(){ try { APP.addTemplate(j.id); toast('فتحت قالب: ' + j.name); } catch(err){ toast('مش قادر أفتح القالب'); } };
       row.appendChild(c);
     });
     var more = el('button','sj-chip','كل الشغلات (١٦)'); more.type='button'; more.onclick = open;
@@ -5654,15 +5652,25 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     fr.appendChild(row);
   }
 
-  var tries = 0;
-  var iv = setInterval(function(){
-    tries++;
+  function boot(){
+    var A = window.__app;
+    if (!A || !A.TEMPLATES || !A.addTemplate) return false;
+    APP = A; T = A.TEMPLATES;
+    flush();
     addButton(); addFirstRunChips();
-    if (document.getElementById('sjJobsBtn') || tries > 40) clearInterval(iv);
-  }, 500);
-
-  window.sheetai = window.sheetai || {};
-  window.sheetai.jobs = { open: open, close: close, list: JOBS, templates: T };
+    window.sheetai = window.sheetai || {};
+    window.sheetai.jobs = { open: open, close: close, list: JOBS, templates: T };
+    return true;
+  }
+  if (!boot()) {
+    var tries = 0;
+    var iv = setInterval(function(){
+      tries++;
+      if (boot() || tries > 120) clearInterval(iv);
+    }, 250);
+    document.addEventListener('DOMContentLoaded', boot);
+    window.addEventListener('load', boot);
+  }
 })();
 
 </script>
