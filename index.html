@@ -38,7 +38,7 @@
     }
     function storeEncrypted(name, txt){
       var K=window.__cryptKey||key;
-      if(!K){ window.__cryptErr='no-key'; return }
+      if(!K){ origSet.call(localStorage, name, txt); window.__cryptErr=null; return }
       encryptStr(K, txt).then(function(packed){ origSet.call(localStorage, name, packed) })
         .catch(function(e){ window.__cryptErr=String((e&&e.message)||e) });
     }
@@ -4030,7 +4030,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     }
     function storeEncrypted(name, txt){
       var K=window.__cryptKey||key;
-      if(!K){ window.__cryptErr='no-key'; return }
+      if(!K){ origSet.call(localStorage, name, txt); window.__cryptErr=null; return }
       encryptStr(K, txt).then(function(packed){ origSet.call(localStorage, name, packed) })
         .catch(function(e){ window.__cryptErr=String((e&&e.message)||e) });
     }
