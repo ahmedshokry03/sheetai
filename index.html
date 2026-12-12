@@ -4832,7 +4832,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       var key=t.trim(); if(!key) return;
       var ar = AR[key]||(EN[key]?key:null);
       if(!ar) return;
-      var next = (mode==='en') ? EN[ar] : ar;
+      var next = (mode==='en') ? EN[ar] : (mode==='both' ? ar+' / '+EN[ar] : ar);
       if(next && t!==next) node.nodeValue = t.replace(key, next);
     });
   }
