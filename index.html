@@ -44,6 +44,7 @@
 .top button[data-sjtip]{position:relative}
 .top button[data-sjtip]:hover::after{content:attr(data-sjtip);position:absolute;top:calc(100% + 8px);inset-inline-start:0;background:#123c33;color:#fff;font-size:11.5px;line-height:1.5;padding:6px 9px;border-radius:9px;white-space:nowrap;z-index:99999;box-shadow:0 6px 18px rgba(0,0,0,.22);pointer-events:none}
 @media(max-width:520px){.sj-tiprow{flex-direction:column;gap:2px}.sj-tipname{flex:none}}
+.sj-offline{margin:6px 0 0;font-size:12.5px;color:#0f7b5f;font-weight:700}
 
 </style>
 <script id="v26-early">
@@ -6036,6 +6037,41 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
         if (!jobs.list.some(function(x){ return x.id === j.id; })) jobs.list.push(j);
       });
       jobs.list.__v32 = true;
+    }
+    return true;
+  }
+  if (!boot()) {
+    var n = 0, iv = setInterval(function(){ n++; if (boot() || n > 160) clearInterval(iv); }, 250);
+    window.addEventListener('load', boot);
+  }
+})();
+
+</script>
+<script id="v33-js">
+/* v33: hide unsourced cards + say the no-account/no-internet advantage in the app */
+(function(){
+  var UNSOURCED = ['cs_tickets','students','clinic','delivery','livestock'];
+
+  function boot(){
+    var A = window.__app;
+    if (!A || !A.TEMPLATES) return false;
+
+    var jobs = window.sheetai && window.sheetai.jobs;
+    if (jobs && jobs.list && !jobs.list.__v33) {
+      var keep = jobs.list.filter(function(j){ return UNSOURCED.indexOf(j.id) === -1; });
+      jobs.list.length = 0;
+      keep.forEach(function(j){ jobs.list.push(j); });
+      jobs.list.__v33 = true;
+    }
+
+    var fr = document.getElementById('firstRun');
+    if (fr && !fr.querySelector('.sj-offline')) {
+      var p = document.createElement('p');
+      p.className = 'sj-offline';
+      p.textContent = 'بيشتغل من غير حساب ومن غير إنترنت — بياناتك محفوظة على جهازك بس.';
+      var lead = fr.querySelector('.sj-lead');
+      if (lead && lead.parentNode) lead.parentNode.insertBefore(p, lead.nextSibling);
+      else fr.insertBefore(p, fr.firstChild);
     }
     return true;
   }
