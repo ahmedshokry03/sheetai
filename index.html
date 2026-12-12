@@ -4846,6 +4846,14 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       var el=document.getElementById(id);
       if(el){ var want=label(IDS[id], mode); if(el.textContent!==want) el.textContent=want }
     });
+    /* العناصر اللي ليها نص إرشادي معروف */
+    var PH_BY_ID={saBcText:['مثال: SH-2026-001','e.g. SH-2026-001'], saCry1:['كلمة السر','password'], saCry2:['تأكيد كلمة السر','confirm password']};
+    Object.keys(PH_BY_ID).forEach(function(id){
+      var el3=document.getElementById(id); if(!el3) return;
+      var pair=PH_BY_ID[id];
+      var want3 = (mode==='en') ? pair[1] : (mode==='both' ? pair[0]+' / '+pair[1] : pair[0]);
+      if(el3.getAttribute('placeholder')!==want3) el3.setAttribute('placeholder', want3);
+    });
     var phs=document.querySelectorAll(BOXES+' input[placeholder]');
     for(var j=0;j<phs.length;j++){
       var el2=phs[j], cur=el2.getAttribute('placeholder')||'';
