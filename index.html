@@ -7,6 +7,29 @@
 .jss_spreadsheet .jss_content::-webkit-scrollbar-track{background:transparent !important}
 .jss_spreadsheet .jss_content::-webkit-scrollbar-thumb{background:rgba(0,0,0,.18) !important;border-radius:8px !important}
 .jss_spreadsheet .jss_content::-webkit-scrollbar-corner{background:transparent !important}
+/* v29: tab bar clearance + jobs gallery */
+.jtabs-headers-container{min-height:42px !important;height:42px !important}
+.jtabs-headers{height:42px !important;min-height:42px !important}
+.sj-back{position:fixed;inset:0;background:rgba(15,23,20,.42);z-index:99990;display:flex;align-items:center;justify-content:center;padding:16px}
+.sj-dlg{background:#fff;border-radius:18px;width:min(920px,100%);max-height:88vh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.25);padding:18px 18px 14px;direction:rtl;font-family:inherit}
+.sj-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+.sj-t{font-size:18px;font-weight:800;color:#0f3d33}
+.sj-sub{font-size:12.5px;color:#5c6f68;margin:0 0 12px}
+.sj-x{border:0;background:#f1f5f3;border-radius:10px;padding:7px 12px;font:inherit;font-size:13px;color:#25443b;cursor:pointer}
+.sj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.sj-card{border:1px solid #dbe6e1;border-radius:14px;padding:11px 12px;background:#fbfdfc;text-align:right;cursor:pointer;transition:.15s;display:flex;flex-direction:column;gap:5px}
+.sj-card:hover{border-color:#0f7b5f;background:#f2faf6;transform:translateY(-1px)}
+.sj-ico{font-size:17px}
+.sj-name{font-size:14px;font-weight:800;color:#123c33}
+.sj-why{font-size:12px;color:#5c6f68;line-height:1.55}
+.sj-open{font-size:11.5px;color:#0f7b5f;font-weight:700}
+.sj-fr{margin:10px 0 0;display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.sj-fr .lb{font-size:12px;color:#5c6f68;margin-inline-end:2px}
+.sj-chip{border:1px solid #cfe3da;background:#f5fbf8;border-radius:999px;padding:6px 11px;font:inherit;font-size:12.5px;color:#14503f;cursor:pointer}
+.sj-chip:hover{background:#e8f6ef;border-color:#0f7b5f}
+.sj-toast{position:fixed;inset-inline:0;bottom:88px;z-index:99995;display:flex;justify-content:center;pointer-events:none}
+.sj-toast span{background:#123c33;color:#fff;font-size:13px;padding:9px 14px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+@media(max-width:520px){.sj-grid{grid-template-columns:1fr 1fr}.sj-dlg{padding:14px 12px}}
 
 </style>
 <script id="v26-early">
@@ -5436,6 +5459,210 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   }
   setInterval(polish, 900);
   setTimeout(polish, 1200);
+})();
+
+</script>
+<script id="v29-js">
+/* v29: job-based template library (Arabic names, "القالب ده ليه؟", example data + live formulas) */
+(function(){
+  var A = window.__app;
+  if (!A || !A.TEMPLATES || !A.addTemplate) return;
+  var T = A.TEMPLATES;
+
+  function reg(id, obj){ if (!T[id]) T[id] = obj; }
+
+  reg('cs_tickets', {
+    cat: 'trade',
+    title: 'تذاكر خدمة العملاء',
+    client: 'افتح قالب خدمة العملاء',
+    message: 'فتحت قالب خدمة العملاء: رقم التذكرة، العميل، الأولوية، والوقت المستهدف. عمود «اتأخر؟» بيتحسب لوحده لما وقت الحل يعدّي المستهدف.',
+    head: ['رقم التذكرة','التاريخ','العميل','الموضوع','الأولوية','الحالة','الوقت المستهدف (ساعة)','وقت الحل (ساعة)','اتأخر؟'],
+    formats: {'6':'0.0','7':'0.0'},
+    rows: [
+      ['T-1001','2026-12-01','شركة النور','الفاتورة غلط','عالي','مقفولة',4,3.5,'=IF(H{r}>G{r},"متأخر","في الوقت")'],
+      ['T-1002','2026-12-01','مؤسسة الأمل','الطلب اتأخر','عالي','مفتوحة',4,6,'=IF(H{r}>G{r},"متأخر","في الوقت")'],
+      ['T-1003','2026-12-02','عميل فردي','سؤال عن الضمان','منخفض','مقفولة',24,5,'=IF(H{r}>G{r},"متأخر","في الوقت")'],
+      ['T-1004','2026-12-02','شركة دلتا','طلب استرجاع','متوسط','مفتوحة',8,9.5,'=IF(H{r}>G{r},"متأخر","في الوقت")'],
+      ['T-1005','2026-12-03','مخبز السلام','شكوى جودة','عالي','مقفولة',4,2,'=IF(H{r}>G{r},"متأخر","في الوقت")']
+    ],
+    why: 'تذاكر وشكاوى العملاء مع وقت الرد المتفق عليه (SLA) وعلامة أوتوماتيك للتذاكر المتأخرة.'
+  });
+
+  reg('students', {
+    cat: 'none',
+    title: 'بيانات الطلبة',
+    client: 'افتح قالب بيانات الطلبة',
+    message: 'فتحت قالب الطلبة: كود، اسم، صف، ولي أمر، ونسبة حضور. تحت الجدول عدد الطلبة ومتوسط الحضور بيتحسبوا لوحدهم.',
+    head: ['كود الطالب','الاسم','الصف','ولي الأمر','تليفون ولي الأمر','تاريخ الميلاد','نسبة الحضور'],
+    formats: {'6':'0%'},
+    rows: [
+      ['S-001','أحمد محمود','الثاني الثانوي','محمود سيد','01001234567','2009-04-12',0.92],
+      ['S-002','سارة علي','الثاني الثانوي','علي حسن','01112345678','2009-07-03',0.88],
+      ['S-003','يوسف إبراهيم','الأول الثانوي','إبراهيم فتحي','01223456789','2010-01-25',0.97],
+      ['S-004','ملك أشرف','الأول الثانوي','أشرف كامل','01034567890','2010-09-18',0.79],
+      ['S-005','عمر طارق','الثالث الثانوي','طارق منير','01145678901','2008-11-30',0.85]
+    ],
+    why: 'ملف طلبة الفصل: بيانات ولي الأمر والحضور في جدول واحد، والملخص تحت الجدول بيتحدث لوحده.'
+  });
+
+  reg('livestock', {
+    cat: 'agri',
+    title: 'الثروة الحيوانية',
+    client: 'افتح قالب الثروة الحيوانية',
+    message: 'فتحت قالب الثروة الحيوانية: كود الحيوان، النوع، آخر تطعيم، وإنتاج اللبن اليومي. قيمة اللبن بتتحسب لوحدها من الكمية × سعر اللتر.',
+    head: ['الكود','النوع','العمر (شهور)','الحالة الصحية','آخر تطعيم','اللبن اليومي (لتر)','سعر اللتر','قيمة اللبن اليومي'],
+    formats: {'5':'0.0','6':'#,##0.00','7':'#,##0.00'},
+    rows: [
+      ['C-01','بقرة','30','سليمة','2026-10-12',18,22,'=F{r}*G{r}'],
+      ['C-02','بقرة','36','سليمة','2026-09-20',22,22,'=F{r}*G{r}'],
+      ['C-03','جاموسة','42','تحت العلاج','2026-11-02',14,26,'=F{r}*G{r}'],
+      ['G-01','ماعز','18','سليمة','2026-11-15',4,35,'=F{r}*G{r}'],
+      ['C-04','بقرة','24','سليمة','2026-08-30',16,22,'=F{r}*G{r}']
+    ],
+    totals: {'5':'sum','7':'sum'},
+    why: 'متابعة القطيع: تطعيمات وإنتاج لبن يومي وقيمته بالجنيه، مع إجمالي تحت الجدول.'
+  });
+
+  reg('clinic', {
+    cat: 'none',
+    title: 'العيادة (مواعيد وزيارات)',
+    client: 'افتح قالب العيادة',
+    message: 'فتحت قالب العيادة: مواعيد وزيارات المرضى، الرسوم والمدفوع والمتبقي. المتبقي بيتحسب لوحده والإجماليات تحت الجدول.',
+    head: ['التاريخ','الوقت','المريض','التليفون','الطبيب','نوع الزيارة','الرسوم','المدفوع','المتبقي'],
+    formats: {'6':'#,##0','7':'#,##0','8':'#,##0'},
+    rows: [
+      ['2026-12-01','17:30','مريم سامي','01001112233','د. هالة','كشف',300,300,'=G{r}-H{r}'],
+      ['2026-12-01','18:00','كريم فؤاد','01112223344','د. هالة','استشارة',200,100,'=G{r}-H{r}'],
+      ['2026-12-02','12:15','نور الدين','01223334455','د. أشرف','متابعة',150,150,'=G{r}-H{r}'],
+      ['2026-12-02','19:00','هدى مصطفى','01034445566','د. أشرف','كشف',300,0,'=G{r}-H{r}'],
+      ['2026-12-03','11:00','سيد رمضان','01145556677','د. هالة','تحاليل',450,250,'=G{r}-H{r}']
+    ],
+    totals: {'6':'sum','7':'sum','8':'sum'},
+    why: 'مواعيد العيادة والفلوس: رسوم كل زيارة، المدفوع، والمتبقي على المريض، مع إجمالي اليوم.'
+  });
+
+  reg('delivery', {
+    cat: 'trade',
+    title: 'أوردرات التوصيل',
+    client: 'افتح قالب التوصيل',
+    message: 'فتحت قالب التوصيل: رقم الأوردر، المندوب، المنطقة، حالة التسليم، والوقت المستغرق. تحت الجدول عدد الأوردرات المتأخرة وإجمالي التحصيل.',
+    head: ['رقم الأوردر','التاريخ','المندوب','المنطقة','قيمة الأوردر','رسوم التوصيل','حالة التسليم','الوقت المستغرق (دقيقة)'],
+    formats: {'4':'#,##0','5':'#,##0','7':'0'},
+    rows: [
+      ['D-501','2026-12-01','محمود','سيدي جابر',240,25,'اتسلّم',35],
+      ['D-502','2026-12-01','حسن','العجمي',180,30,'اتسلّم',48],
+      ['D-503','2026-12-02','محمود','المنتزه',320,35,'متأخر',75],
+      ['D-504','2026-12-02','كريم','سموحة',95,20,'ملغي',0],
+      ['D-505','2026-12-03','حسن','العصافرة',410,40,'متأخر',90]
+    ],
+    totals: {'4':'sum','5':'sum'},
+    why: 'تشغيل التوصيل اليومي: مين وصّل إيه، الأوردر اتأخر ولا لأ، والتحصيل الكلي في نظرة.'
+  });
+
+  var JOBS = [
+    {id:'cs_tickets', ico:'🎧', name:'خدمة عملاء', why:'تذاكر وشكاوى مع وقت الرد المتفق عليه، وعلامة أوتوماتيك للتذاكر المتأخرة.'},
+    {id:'sales', ico:'🛒', name:'مبيعات وعملاء', why:'كل بيعة بتاريخها وعميلها، والإجمالي بيتحسب لوحده (كمية × سعر).'},
+    {id:'customers', ico:'👥', name:'عملاء وتواصل', why:'دليل عملاء بتليفوناتهم وآخر تواصل، عشان متضيّعش حد.'},
+    {id:'inventory', ico:'📦', name:'مخزون', why:'الكميات وحد الطلب، والعمود بيقول «اطلب» أول ما الصنف يقرّب يخلص.'},
+    {id:'attendance', ico:'🕒', name:'حضور وانصراف', why:'حضور الموظفين بالساعة، وعدد الساعات بيتحسب لوحده.'},
+    {id:'payroll', ico:'💼', name:'مرتبات', why:'مرتب كل موظف بالبدلات والخصم، والصافي بيتحسب لوحده.'},
+    {id:'expenses', ico:'🧾', name:'مصروفات ومحاسبة', why:'كل مصروف ببنده وتاريخه، وإجمالي الشهر تحت الجدول.'},
+    {id:'invoice', ico:'📄', name:'فواتير', why:'فاتورة جاهزة: بند، كمية، سعر، وإجمالي كل سطر.'},
+    {id:'grades', ico:'📝', name:'مدرسين ودرجات', why:'درجات الفصل والمجموع والتقدير بيتحسبوا لوحدهم لكل طالب.'},
+    {id:'students', ico:'🎓', name:'طلبة', why:'ملف الطلبة وأولياء الأمور ونسبة الحضور في جدول واحد.'},
+    {id:'farm_pl', ico:'🌾', name:'مزرعة ومحاصيل', why:'إيراد ومصروف المحصول والربح، عشان تعرف الشغل مكسب ولا لأ.'},
+    {id:'livestock', ico:'🐄', name:'ثروة حيوانية', why:'القطيع والتطعيمات وإنتاج اللبن وقيمته بالجنيه يوم بيوم.'},
+    {id:'clinic', ico:'🩺', name:'عيادة', why:'مواعيد المرضى والرسوم والمدفوع والمتبقي في جدول واحد.'},
+    {id:'delivery', ico:'🛵', name:'توصيل', why:'أوردرات التوصيل وحالتها والوقت المستغرق والتحصيل.'},
+    {id:'purchase_order', ico:'🧮', name:'مشتريات وموردين', why:'طلبات الشراء وسعر المورد، عشان تقارن قبل ما تشتري.'},
+    {id:'budget', ico:'💰', name:'ميزانية شخصية', why:'دخل ومصروف الشهر والفرق بين المخطط والفعلي.'}
+  ];
+
+  function el(tag, cls, txt){ var e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; }
+
+  function toast(msg){
+    var w = el('div','sj-toast'); var s=el('span',null,msg); w.appendChild(s); document.body.appendChild(w);
+    setTimeout(function(){ w.remove(); }, 2200);
+  }
+
+  var dlg = null;
+  function close(){ if (dlg) { dlg.remove(); dlg=null; document.removeEventListener('keydown', onKey); } }
+  function onKey(e){ if (e.key === 'Escape') close(); }
+
+  function open(){
+    close();
+    var back = el('div','sj-back'); back.id='sjJobsBack';
+    var d = el('div','sj-dlg');
+    var h = el('div','sj-h');
+    h.appendChild(el('div','sj-t','شغلك إيه؟ اختار وهتلاقي الجدول جاهز'));
+    var x = el('button','sj-x','إغلاق'); x.type='button'; x.onclick=close; h.appendChild(x);
+    d.appendChild(h);
+    d.appendChild(el('p','sj-sub','كل قالب بييجي بأعمدة صح، وبيانات مثال، ومعادلات شغالة. امسح المثال وحط أرقامك — الحسابات بتفضل مظبوطة.'));
+    var g = el('div','sj-grid');
+    JOBS.forEach(function(j){
+      var c = el('button','sj-card'); c.type='button';
+      c.appendChild(el('div','sj-ico',j.ico));
+      c.appendChild(el('div','sj-name',j.name));
+      c.appendChild(el('div','sj-why',j.why));
+      c.appendChild(el('div','sj-open','افتح القالب ←'));
+      c.onclick = function(){
+        close();
+        try {
+          A.addTemplate(j.id);
+          toast('فتحت قالب: ' + j.name);
+        } catch (err) {
+          toast('مقدرتش أفتح القالب: ' + (err && err.message ? err.message : 'خطأ'));
+        }
+      };
+      g.appendChild(c);
+    });
+    d.appendChild(g);
+    back.appendChild(d);
+    back.onclick = function(e){ if (e.target === back) close(); };
+    document.body.appendChild(back);
+    dlg = back;
+    document.addEventListener('keydown', onKey);
+  }
+
+  /* toolbar button */
+  function addButton(){
+    if (document.getElementById('sjJobsBtn')) return;
+    var tpl = document.getElementById('btnTpl');
+    if (!tpl || !tpl.parentElement) return;
+    var b = tpl.cloneNode(true);
+    b.id = 'sjJobsBtn';
+    b.removeAttribute('data-act');
+    b.textContent = 'شغلك إيه؟';
+    b.title = 'مكتبة قوالب جاهزة لكل شغلانة';
+    b.addEventListener('click', function(ev){ ev.preventDefault(); ev.stopPropagation(); open(); });
+    tpl.parentElement.insertBefore(b, tpl.nextSibling);
+  }
+
+  /* first-run chips */
+  function addFirstRunChips(){
+    var fr = document.getElementById('firstRun');
+    if (!fr || fr.querySelector('.sj-fr')) return;
+    var row = el('div','sj-fr');
+    row.appendChild(el('span','lb','شغلك إيه؟'));
+    JOBS.slice(0,6).forEach(function(j){
+      var c = el('button','sj-chip', j.ico + ' ' + j.name); c.type='button';
+      c.onclick = function(){ try { A.addTemplate(j.id); toast('فتحت قالب: ' + j.name); } catch(err){ toast('مش قادر أفتح القالب'); } };
+      row.appendChild(c);
+    });
+    var more = el('button','sj-chip','كل الشغلات (١٦)'); more.type='button'; more.onclick = open;
+    row.appendChild(more);
+    fr.appendChild(row);
+  }
+
+  var tries = 0;
+  var iv = setInterval(function(){
+    tries++;
+    addButton(); addFirstRunChips();
+    if (document.getElementById('sjJobsBtn') || tries > 40) clearInterval(iv);
+  }, 500);
+
+  window.sheetai = window.sheetai || {};
+  window.sheetai.jobs = { open: open, close: close, list: JOBS, templates: T };
 })();
 
 </script>
