@@ -2108,15 +2108,22 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   };
   function autoWidths(){
     var sh=sheet(); if(!sh) return;
-    var lr=lastRow(), maxc=0, i;
-    for(i=0;i<lr;i++) maxc=Math.max(maxc,(sh.data[i]||[]).length);
+    var lr=lastRow(), maxc=0, i, r2;
+    for(r2=0;r2<lr;r2++){
+      var row=sh.data[r2]||[];
+      for(i=0;i<row.length;i++){
+        var raw=row[i];
+        if(raw!==''&&raw!=null&&maxc<i+1) maxc=i+1;
+      }
+    }
+    if(!maxc) return;
     for(i=0;i<maxc;i++){
-      var len=0, r2;
+      var len=0;
       for(r2=0;r2<lr;r2++){
         var v=String((sh.data[r2]||[])[i]==null?'':(sh.data[r2]||[])[i]);
         if(v.length>len) len=v.length;
       }
-      var px=Math.min(150, Math.max(64, Math.round(len*7.4)+20));
+      var px=Math.min(150, Math.max(56, Math.round(len*7.2)+16));
       try{A.runToolAction({type:'set_width',column:letter(i),width:px},'عرض '+letter(i))}catch(e){}
     }
   }
