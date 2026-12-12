@@ -4805,7 +4805,17 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   var BOXES='#saBcBox,#saInsBox,#saCryBox,#saImgBox';
   var IDS={qBc2:['باركود','Barcode'], qIns:['إدراج','Insert'], mBc:['باركود (توليد / قراءة)','Barcode (generate / scan)'], mIns:['إدراج: موقع / توقيع / رسم','Insert: location / signature / drawing'], mCry:['🔐 تشفير بيانات الجدول','🔐 Sheet encryption']};
 
-  function lang(){ try{ return localStorage.getItem('uiLang')||'ar' }catch(e){ return 'ar' } }
+  /* لغة الواجهة بتتقرأ من الشريط نفسه: «ابدأ» عربي، «Home» إنجليزي، «ابدأ / Home» الاتنين */
+  function lang(){
+    try{
+      var b=document.getElementById('btnHome')||document.getElementById('btnExport');
+      if(!b) return 'ar';
+      var t=(b.textContent||'').trim();
+      if(t.indexOf('/')>=0) return 'both';
+      if(/^[A-Za-z]/.test(t)) return 'en';
+      return 'ar';
+    }catch(e){ return 'ar' }
+  }
 
   function label(pair, mode){
     if(mode==='en') return pair[1];
