@@ -5157,5 +5157,170 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 })();
 
 </script>
+<script id="v24-js">
+/* v24: تعريب النصوص الإنجليزية اللي جوه التطبيق الأصلي (وضع العربي) */
+(function(){
+  var EN2AR={
+    "Theme":"المظهر",
+    "AI provider":"مزوّد الذكاء الاصطناعي",
+    "Gemini key":"مفتاح Gemini",
+    "Gemini model":"موديل Gemini",
+    "Groq key":"مفتاح Groq",
+    "Groq commands model":"موديل أوامر Groq",
+    "Output language (deck, summary, stats)":"لغة المخرجات (العرض، الملخص، الإحصاء)",
+    "English":"إنجليزي",
+    "Sheet1":"ورقة1",
+    "Formula bar":"شريط المعادلة",
+    "Tab Panels":"لوحات التبويبات",
+    "Interface language: English. Arabic voice commands still work.":"لغة الواجهة: إنجليزي. أوامر الصوت بالعربي شغالة زي ما هي."
+  };
+  var PH2AR={
+    "Type a command in Arabic, or tap a button above… e.g. رتب حسب المبيعات":"اكتب أمرك أو دوس زرار فوق… مثال: رتب حسب المبيعات"
+  };
+
+  function mode(){
+    try{
+      var b=document.getElementById('btnHome')||document.getElementById('btnExport');
+      if(!b) return 'ar';
+      var t=b.textContent||'';
+      var latin=/[A-Za-z]/.test(t);
+      if(latin && t.indexOf('/')>=0) return 'both';
+      if(latin) return 'en';
+      return 'ar';
+    }catch(e){ return 'ar' }
+  }
+
+  var done=new Set();
+  function tick(){
+    if(mode()!=='ar') return;
+    var w=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n, jobs=[];
+    while((n=w.nextNode())){
+      var v=n.nodeValue; if(!v) continue;
+      var t=v.trim();
+      if(EN2AR[t]!=null) jobs.push([n, v.replace(t, EN2AR[t])]);
+    }
+    jobs.forEach(function(j){ try{ j[0].nodeValue=j[1] }catch(e){} });
+    document.querySelectorAll('[placeholder],[aria-label],[title]').forEach(function(e){
+      ['placeholder','aria-label','title'].forEach(function(a){
+        var v=e.getAttribute(a); if(!v) return;
+        var t=v.trim();
+        if(PH2AR[t]!=null) e.setAttribute(a, PH2AR[t]);
+        else if(EN2AR[t]!=null) e.setAttribute(a, EN2AR[t]);
+      });
+    });
+  }
+  setInterval(tick, 700);
+  setTimeout(tick, 1200);
+  window.__ar2={ map:EN2AR, run:tick };
+})();
+
+</script>
+<script id="v25-js">
+/* v25: تعاون محلي بين تابات/نوافذ نفس الجهاز (BroadcastChannel) — مفيش بيانات بتطلع */
+(function(){
+  function boot(){ var t=0; (function go(){ if(!window.__app){ if(t++<800) return setTimeout(go,150); return } try{ start(window.__app) }catch(e){ console.error('v25',e) } })() }
+
+  function start(A){
+    if(window.__collab) return;
+    var CH='sheetai-collab-v1';
+    var me=Math.random().toString(36).slice(2,8);
+    var bc=null, on=true, applying=false, peers={}, last=null, lastSent=0;
+
+    try{ bc=new BroadcastChannel(CH) }catch(e){ bc=null }
+
+    function colName(i){ var s='', n=i+1; while(n>0){ var m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=(n-m-1)/26 } return s }
+
+    function snapshot(){
+      var out={};
+      (A.wb.sheets||[]).forEach(function(sh){
+        var d=sh.data||[], cells={};
+        for(var r=0;r<d.length;r++){ var row=d[r]||[]; for(var c=0;c<row.length;c++){ var v=row[c]; if(v!==''&&v!=null) cells[colName(c)+(r+1)]=String(v) } }
+        out[sh.name]=cells;
+      });
+      return out;
+    }
+
+    function diff(prev, cur){
+      var changes=[];
+      Object.keys(cur).forEach(function(sheet){
+        var a=prev[sheet]||{}, b=cur[sheet]||{};
+        Object.keys(b).forEach(function(ref){ if(a[ref]!==b[ref]) changes.push([sheet,ref,b[ref]]) });
+        Object.keys(a).forEach(function(ref){ if(!(ref in b)) changes.push([sheet,ref,'']) });
+      });
+      return changes;
+    }
+
+    function chip(){
+      var el=document.getElementById('saCollabChip');
+      if(!el){
+        el=document.createElement('div'); el.id='saCollabChip';
+        el.style.cssText='position:fixed;top:64px;inset-inline-end:16px;z-index:9998;background:#eef3f1;color:#0b3f34;border:1px solid #cfd6d3;border-radius:999px;padding:6px 12px;font:12.5px system-ui;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.06)';
+        el.title='تعاون بين تابات نفس الجهاز — دوس للتشغيل/الإيقاف';
+        el.onclick=function(){ on=!on; paint() };
+        document.body.appendChild(el);
+      }
+      paint();
+      function paint(){
+        var n=Object.keys(peers).length;
+        var ar=(document.documentElement.dir!=='ltr');
+        var txt = on ? (n>0 ? (ar? 'تعاون: '+n+' تاب متصل':'Collab: '+n+' tab(s) live') : (ar? 'تعاون: مستني تاب تاني':'Collab: waiting for another tab')) : (ar? 'التعاون مقفول':'Collab off');
+        el.textContent=(on?'● ':'○ ')+txt;
+        el.style.opacity=on?'1':'.6';
+      }
+      return el;
+    }
+
+    function send(msg){ if(!bc||!on) return; try{ bc.postMessage(msg) }catch(e){} }
+
+    function apply(changes){
+      applying=true;
+      try{
+        var g=A.grid[A.wb.active];
+        changes.forEach(function(ch){
+          var sheet=ch[0], ref=ch[1], val=ch[2];
+          if(sheet!==A.wb.sheets[A.wb.active].name) return;
+          try{ g.setValue(ref, val) }catch(e){}
+        });
+      }catch(e){}
+      setTimeout(function(){ applying=false }, 250);
+    }
+
+    if(bc){
+      bc.onmessage=function(ev){
+        var m=ev.data||{};
+        if(m.id===me) return;
+        if(m.t==='hello'){ peers[m.id]=Date.now(); send({t:'hi',id:me}); chip(); return }
+        if(m.t==='hi'){ peers[m.id]=Date.now(); chip(); return }
+        if(m.t==='bye'){ delete peers[m.id]; chip(); return }
+        if(m.t==='cells' && m.changes && m.changes.length){ apply(m.changes) }
+      };
+      send({t:'hello', id:me});
+    }
+
+    setInterval(function(){
+      if(!on) return;
+      var cur=snapshot();
+      if(last){
+        var ch=diff(last,cur);
+        if(ch.length && !applying && Date.now()-lastSent>120){ lastSent=Date.now(); send({t:'cells', id:me, changes:ch}) }
+      }
+      last=cur;
+    }, 700);
+
+    setInterval(function(){ if(on && bc) send({t:'hello', id:me}); chip() }, 4000);
+    window.addEventListener('beforeunload', function(){ send({t:'bye', id:me}) });
+
+    window.__collab={
+      on:function(){ return on },
+      toggle:function(){ on=!on; chip(); return on },
+      peers:function(){ return Object.keys(peers).length },
+      chip:chip
+    };
+    setTimeout(chip, 1500);
+  }
+  boot();
+})();
+
+</script>
 </body>
 </html>
