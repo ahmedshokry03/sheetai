@@ -2543,5 +2543,74 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 })();
 
 </script>
+<script id="v8-js">
+/* v8: نسخة احتياطية محلية (تنزيل/استرجاع) بلا حساب */
+(function(){
+  var tries=0;
+  function boot(){ if(!window.__app){ if(tries++<600) return setTimeout(boot,150); return } try{start(window.__app)}catch(e){console.error('v8',e)} }
+  function start(A){
+    if(window.__backup) return;
+    function $(s){return document.querySelector(s)}
+    function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
+
+    function doBackup(){
+      var data=null;
+      try{ data=localStorage.getItem('sheetai.wb') }catch(e){}
+      if(!data){ try{ data=JSON.stringify(A.wb) }catch(e){ data=null } }
+      if(!data){ alert('مفيش بيانات أحفظها.'); return }
+      var stamp=new Date().toISOString().slice(0,10);
+      var blob=new Blob([data],{type:'application/json'});
+      var a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download='sheet-ai-backup-'+stamp+'.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      note('نزلت نسخة احتياطية على جهازك (ملف .json). احتفظ بيه — تقدر ترجّع بيه كل شغلك في أي وقت، ومن غير حساب.');
+    }
+
+    function doRestore(file){
+      var fr=new FileReader();
+      fr.onload=function(){
+        try{
+          var txt=String(fr.result||'');
+          JSON.parse(txt);
+          localStorage.setItem('sheetai.wb', txt);
+          note('اترجعت النسخة. التطبيق هيعيد التحميل دلوقتي…');
+          setTimeout(function(){ location.reload() }, 900);
+        }catch(e){ note('الملف ده مش نسخة احتياطية صالحة.') }
+      };
+      fr.readAsText(file);
+    }
+
+    function note(msg){
+      var out=document.getElementById('qOut');
+      if(out){ out.style.display='block'; out.innerHTML='<b>نسخة احتياطية:</b> '+msg }
+      else alert(msg);
+    }
+
+    // buttons in the tools row
+    var tools=document.getElementById('qTools');
+    if(tools){
+      var b=el('button'); b.type='button'; b.textContent='💾 نسخة احتياطية'; b.onclick=doBackup;
+      tools.appendChild(b);
+      var r=el('button'); r.type='button'; r.textContent='♻️ استرجاع نسخة';
+      var inp=el('input'); inp.type='file'; inp.accept='.json,application/json'; inp.style.display='none';
+      inp.onchange=function(){ if(inp.files&&inp.files[0]) doRestore(inp.files[0]) };
+      document.body.appendChild(inp);
+      r.onclick=function(){ inp.click() };
+      tools.appendChild(r);
+    }
+    // menu entries
+    var menu=document.querySelector('.top .menu');
+    if(menu){
+      var m1=el('button','lb'); m1.type='button'; m1.textContent='💾 نسخة احتياطية على جهازي';
+      m1.onclick=function(e){ e.preventDefault(); e.stopPropagation(); menu.classList.remove('on'); doBackup() };
+      menu.appendChild(m1);
+    }
+    window.__backup={save:doBackup,restore:doRestore};
+  }
+  boot();
+})();
+
+</script>
 </body>
 </html>
