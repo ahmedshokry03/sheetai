@@ -3132,5 +3132,156 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 })();
 
 </script>
+<script id="v14-js">
+/* v14: تصدير Word (.docx حقيقي، RTL) */
+(function(){
+  var tries=0;
+  function boot(){ if(!window.__app){ if(tries++<600) return setTimeout(boot,150); return } try{start(window.__app)}catch(e){console.error('v14',e)} }
+  function start(A){
+    if(window.__word) return;
+    var crcTable=(function(){var t=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0}return t})();
+    function crc32(u8){var c=0xFFFFFFFF;for(var i=0;i<u8.length;i++)c=crcTable[(c^u8[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+    function zip(files){
+      var enc=new TextEncoder(), parts=[], central=[], offset=0;
+      files.forEach(function(f){
+        var nb=enc.encode(f.name), data=f.data, crc=crc32(data);
+        var lh=new Uint8Array(30+nb.length), dv=new DataView(lh.buffer);
+        dv.setUint32(0,0x04034b50,true); dv.setUint16(4,20,true); dv.setUint16(6,0,true); dv.setUint16(8,0,true);
+        dv.setUint16(10,0,true); dv.setUint16(12,0,true); dv.setUint32(14,crc,true);
+        dv.setUint32(18,data.length,true); dv.setUint32(22,data.length,true);
+        dv.setUint16(26,nb.length,true); dv.setUint16(28,0,true);
+        lh.set(nb,30); parts.push(lh, data);
+        var ch=new Uint8Array(46+nb.length), cv=new DataView(ch.buffer);
+        cv.setUint32(0,0x02014b50,true); cv.setUint16(4,20,true); cv.setUint16(6,20,true); cv.setUint16(8,0,true);
+        cv.setUint16(10,0,true); cv.setUint16(12,0,true); cv.setUint16(14,0,true); cv.setUint32(16,crc,true);
+        cv.setUint32(20,data.length,true); cv.setUint32(24,data.length,true); cv.setUint16(28,nb.length,true);
+        cv.setUint16(30,0,true); cv.setUint16(32,0,true); cv.setUint16(34,0,true); cv.setUint16(36,0,true);
+        cv.setUint32(38,0,true); cv.setUint32(42,offset,true);
+        ch.set(nb,46); central.push(ch);
+        offset += lh.length + data.length;
+      });
+      var cdSize=0; central.forEach(function(c){cdSize+=c.length});
+      var eocd=new Uint8Array(22), ev=new DataView(eocd.buffer);
+      ev.setUint32(0,0x06054b50,true); ev.setUint16(4,0,true); ev.setUint16(6,0,true);
+      ev.setUint16(8,files.length,true); ev.setUint16(10,files.length,true);
+      ev.setUint32(12,cdSize,true); ev.setUint32(16,offset,true); ev.setUint16(20,0,true);
+      var all=parts.concat(central); all.push(eocd);
+      var total=0; all.forEach(function(p){total+=p.length});
+      var out=new Uint8Array(total), pos=0;
+      all.forEach(function(p){ out.set(p,pos); pos+=p.length });
+      return out;
+    }
+    function esc(s){
+      return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function sheet(){ try{ return A.wb.sheets[A.wb.active] }catch(e){ return null } }
+    function bounds(sh){
+      var lr=0, lc=0, d=sh.data||[];
+      for(var r=0;r<d.length;r++){
+        var row=d[r]||[];
+        for(var c=0;c<row.length;c++){ var v=row[c]; if(v!==''&&v!=null){ if(r+1>lr) lr=r+1; if(c+1>lc) lc=c+1 } }
+      }
+      return {lr:lr, lc:lc};
+    }
+    function cellText(sh, r, c){
+      var v=(sh.data[r]||[])[c];
+      if(v==null) return '';
+      var s=String(v);
+      if(s.charAt(0)==='='){ try{ var g=A.grid[A.wb.active]; var d=g.getData(false,true); var x=(d[r]||[])[c]; if(x!=null) return String(x) }catch(e){} }
+      return s;
+    }
+    function buildDocx(sh){
+      var b=bounds(sh); if(!b.lr||!b.lc) return null;
+      var rows=Math.min(b.lr,400);
+      var name=(sh&&sh.name)||'الجدول';
+      var xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>';
+      xml+='<w:p><w:pPr><w:bidi/><w:jc w:val="right"/><w:spacing w:after="120"/></w:pPr>'+
+           '<w:r><w:rPr><w:rtl/><w:b/><w:sz w:val="30"/><w:color w:val="0B3F34"/></w:rPr><w:t xml:space="preserve">'+esc(name)+'</w:t></w:r></w:p>';
+      var dateStr=new Date().toLocaleDateString('ar-EG');
+      xml+='<w:p><w:pPr><w:bidi/><w:jc w:val="right"/><w:spacing w:after="160"/></w:pPr>'+
+           '<w:r><w:rPr><w:rtl/><w:sz w:val="18"/><w:color w:val="666666"/></w:rPr><w:t xml:space="preserve">'+esc(dateStr)+' · شيت AI</w:t></w:r></w:p>';
+      var colW=Math.max(900, Math.floor(9000/b.lc));
+      xml+='<w:tbl><w:tblPr><w:bidiVisual/><w:tblW w:w="0" w:type="auto"/><w:tblLook w:val="04A0"/>'+
+        '<w:tblBorders>'+
+        ['top','left','bottom','right','insideH','insideV'].map(function(side){
+          return '<w:'+side+' w:val="single" w:sz="4" w:space="0" w:color="CFD6D3"/>'
+        }).join('')+
+        '</w:tblBorders></w:tblPr><w:tblGrid>';
+      for(var c=0;c<b.lc;c++) xml+='<w:gridCol w:w="'+colW+'"/>';
+      xml+='</w:tblGrid>';
+      for(var r=0;r<rows;r++){
+        var isHead=(r===0);
+        xml+='<w:tr>';
+        if(isHead) xml+='<w:trPr><w:tblHeader/></w:trPr>';
+        for(var c2=0;c2<b.lc;c2++){
+          var txt=cellText(sh,r,c2);
+          xml+='<w:tc><w:tcPr><w:tcW w:w="'+colW+'" w:type="dxa"/>'+
+            (isHead?'<w:shd w:val="clear" w:color="auto" w:fill="EEF3F1"/>':'')+
+            '<w:vAlign w:val="top"/></w:tcPr>'+
+            '<w:p><w:pPr><w:bidi/><w:jc w:val="right"/>'+(isHead?'<w:spacing w:after="0"/>':'<w:spacing w:after="0"/>')+'</w:pPr>'+
+            '<w:r><w:rPr><w:rtl/>'+(isHead?'<w:b/>':'')+'<w:sz w:val="20"/>'+(isHead?'<w:color w:val="0B3F34"/>':'')+'</w:rPr>'+
+            '<w:t xml:space="preserve">'+esc(txt)+'</w:t></w:r></w:p></w:tc>';
+        }
+        xml+='</w:tr>';
+      }
+      xml+='</w:tbl><w:p><w:pPr><w:bidi/><w:jc w:val="right"/></w:pPr></w:p>';
+      xml+='<w:sectPr><w:bidi/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1021" w:right="850" w:bottom="1021" w:left="850" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>';
+      xml+='</w:body></w:document>';
+      var enc=new TextEncoder();
+      var files=[
+        {name:'[Content_Types].xml', data:enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+          '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
+          '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
+          '<Default Extension="xml" ContentType="application/xml"/>'+
+          '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'+
+          '</Types>')},
+        {name:'_rels/.rels', data:enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'+
+          '</Relationships>')},
+        {name:'word/document.xml', data:enc.encode(xml)}
+      ];
+      return {bytes:zip(files), xml:xml, rows:rows, cols:b.lc};
+    }
+    function download(bytes, filename){
+      var blob=new Blob([bytes], {type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+      var url=URL.createObjectURL(blob);
+      var a=document.createElement('a'); a.href=url; a.download=filename;
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(url); a.remove() }, 1500);
+      return blob;
+    }
+    function exportWord(){
+      var sh=sheet(); if(!sh){ alert('مفيش جدول.'); return }
+      var out=buildDocx(sh);
+      if(!out){ alert('مفيش بيانات تتصدّر.'); return }
+      var name=(sh.name||'جدول').replace(/[\\/:*?"<>|]/g,'')+'.docx';
+      window.__word.lastBlob=download(out.bytes, name);
+      return out;
+    }
+    function addButtons(){
+      var tools=document.getElementById('qTools');
+      if(tools && !document.getElementById('qWord')){
+        var b=document.createElement('button');
+        b.type='button'; b.id='qWord'; b.textContent='📄 حفظ Word';
+        b.onclick=exportWord;
+        tools.insertBefore(b, tools.firstChild);
+      }
+      var menu=document.querySelector('.top .menu');
+      if(menu && !document.getElementById('mWord')){
+        var m=document.createElement('button');
+        m.type='button'; m.id='mWord'; m.className='lb'; m.textContent='📄 حفظ Word (.docx)';
+        m.onclick=function(e){ e.preventDefault(); e.stopPropagation(); menu.classList.remove('on'); exportWord() };
+        menu.appendChild(m);
+      }
+    }
+    setInterval(addButtons, 900);
+    window.__word={build:buildDocx, export:exportWord, zip:zip, crc32:crc32};
+  }
+  boot();
+})();
+
+</script>
 </body>
 </html>
