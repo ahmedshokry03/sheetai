@@ -201,6 +201,18 @@
       var w=document.createElement('div'); w.id='saCryBox';
       w.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999995;display:flex;align-items:center;justify-content:center;padding:16px';
       var body;
+      if(!enc){
+        w.innerHTML='<div style="background:#fff;border-radius:16px;padding:16px;width:100%;max-width:350px">'+
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><b style="font:15px system-ui">🔐 تشفير بيانات الجدول</b>'+
+          '<button id="saCryClose2" style="background:#eef3f1;border:0;border-radius:9px;padding:7px 12px;font:13px system-ui;color:#0b3f34">قفل</button></div>'+
+          '<div style="font:13px system-ui;color:#8a5a00;background:#fff8e6;border:1px solid #f0e0b0;border-radius:10px;padding:11px;line-height:1.7">'+
+          'الميزة دي <b>قيد الإصلاح ومتاحة مش للاستخدام</b> حاليًا: التشفير نفسه شغال، لكن استرجاع الجدول بعد فتح القفل لسه مش مظبوط — ولو فعّلتها ممكن تلاقي الشيت فاضي.</div>'+
+          '</div>';
+        document.body.appendChild(w);
+        w.querySelector('#saCryClose2').onclick=function(){ w.remove() };
+        w.onclick=function(e){ if(e.target===w) w.remove() };
+        return;
+      }
       if(enc){
         body='<div style="font:12.5px system-ui;color:#0b6b57;font-weight:700;margin-bottom:10px">التشفير مفعّل ✓</div>'+
           '<div style="font:12.5px system-ui;color:#777;line-height:1.7;margin-bottom:10px">اكتب كلمة السر عشان تشيل التشفير.</div>'+
@@ -4181,6 +4193,18 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       var w=document.createElement('div'); w.id='saCryBox';
       w.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999995;display:flex;align-items:center;justify-content:center;padding:16px';
       var body;
+      if(!enc){
+        w.innerHTML='<div style="background:#fff;border-radius:16px;padding:16px;width:100%;max-width:350px">'+
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><b style="font:15px system-ui">🔐 تشفير بيانات الجدول</b>'+
+          '<button id="saCryClose2" style="background:#eef3f1;border:0;border-radius:9px;padding:7px 12px;font:13px system-ui;color:#0b3f34">قفل</button></div>'+
+          '<div style="font:13px system-ui;color:#8a5a00;background:#fff8e6;border:1px solid #f0e0b0;border-radius:10px;padding:11px;line-height:1.7">'+
+          'الميزة دي <b>قيد الإصلاح ومتاحة مش للاستخدام</b> حاليًا: التشفير نفسه شغال، لكن استرجاع الجدول بعد فتح القفل لسه مش مظبوط — ولو فعّلتها ممكن تلاقي الشيت فاضي.</div>'+
+          '</div>';
+        document.body.appendChild(w);
+        w.querySelector('#saCryClose2').onclick=function(){ w.remove() };
+        w.onclick=function(e){ if(e.target===w) w.remove() };
+        return;
+      }
       if(enc){
         body='<div style="font:12.5px system-ui;color:#0b6b57;font-weight:700;margin-bottom:10px">التشفير مفعّل ✓</div>'+
           '<div style="font:12.5px system-ui;color:#777;line-height:1.7;margin-bottom:10px">اكتب كلمة السر عشان تشيل التشفير.</div>'+
