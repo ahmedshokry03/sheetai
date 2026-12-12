@@ -123,16 +123,21 @@
           list.forEach(function(it){ if(it.txt!=null) payload[it.name]=it.txt });
           window.__cryptKey=kk; key=kk; locked=false;
           var n=0;
-          try{
-            var sn=(payload.snaps?JSON.parse(payload.snaps):null);
+          /* الأحدث أولًا: الحفظ التلقائي، وبعده الملف الأصلي، وبعدهم آخر نسخة محفوظة */
+          try{ var pz=payload['sheetai.persist']?JSON.parse(payload['sheetai.persist']):null;
+               if(pz && pz.sheets) n=applyPayload({wb:JSON.stringify({sheets:pz.sheets})}) }catch(e){}
+          if(!n) n=applyPayload({wb:payload['sheetai.wb']||payload.wb});
+          if(!n){ try{
+            var sn=(payload['sheetai.snaps']?JSON.parse(payload['sheetai.snaps']):null);
             if(sn && sn.length){ var last=sn[sn.length-1]; if(last && last.sheets) n=applyPayload({wb:JSON.stringify({sheets:last.sheets})}) }
-          }catch(e){}
-          if(!n) n=applyPayload(payload);
+          }catch(e){} }
           var sc=document.getElementById('saCryptScr'); if(sc) sc.remove();
           toast('اتفتح — '+n+' خانة');
           try{ sessionStorage.setItem('sheetai.handoff', JSON.stringify(payload)) }catch(e){}
         }).catch(function(e){
-          err.textContent = (String((e&&e.message)||e)==='bad') ? 'كلمة السر غلط' : 'حصلت مشكلة: '+String((e&&e.message)||e).slice(0,40);
+          var m=String((e&&e.name)||'')+' '+String((e&&e.message)||e);
+          var wrong = /bad/i.test(m) || /OperationError/i.test(m) || /decrypt/i.test(m);
+          err.textContent = wrong ? 'كلمة السر غلط' : 'حصلت مشكلة: '+m.slice(0,40);
           inp.value=''; go.textContent='فتح'; inp.focus();
         });
       }
@@ -4103,16 +4108,21 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
           list.forEach(function(it){ if(it.txt!=null) payload[it.name]=it.txt });
           window.__cryptKey=kk; key=kk; locked=false;
           var n=0;
-          try{
-            var sn=(payload.snaps?JSON.parse(payload.snaps):null);
+          /* الأحدث أولًا: الحفظ التلقائي، وبعده الملف الأصلي، وبعدهم آخر نسخة محفوظة */
+          try{ var pz=payload['sheetai.persist']?JSON.parse(payload['sheetai.persist']):null;
+               if(pz && pz.sheets) n=applyPayload({wb:JSON.stringify({sheets:pz.sheets})}) }catch(e){}
+          if(!n) n=applyPayload({wb:payload['sheetai.wb']||payload.wb});
+          if(!n){ try{
+            var sn=(payload['sheetai.snaps']?JSON.parse(payload['sheetai.snaps']):null);
             if(sn && sn.length){ var last=sn[sn.length-1]; if(last && last.sheets) n=applyPayload({wb:JSON.stringify({sheets:last.sheets})}) }
-          }catch(e){}
-          if(!n) n=applyPayload(payload);
+          }catch(e){} }
           var sc=document.getElementById('saCryptScr'); if(sc) sc.remove();
           toast('اتفتح — '+n+' خانة');
           try{ sessionStorage.setItem('sheetai.handoff', JSON.stringify(payload)) }catch(e){}
         }).catch(function(e){
-          err.textContent = (String((e&&e.message)||e)==='bad') ? 'كلمة السر غلط' : 'حصلت مشكلة: '+String((e&&e.message)||e).slice(0,40);
+          var m=String((e&&e.name)||'')+' '+String((e&&e.message)||e);
+          var wrong = /bad/i.test(m) || /OperationError/i.test(m) || /decrypt/i.test(m);
+          err.textContent = wrong ? 'كلمة السر غلط' : 'حصلت مشكلة: '+m.slice(0,40);
           inp.value=''; go.textContent='فتح'; inp.focus();
         });
       }
