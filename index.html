@@ -5383,23 +5383,41 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     document.head.appendChild(st);
   }
   var ARD='٠١٢٣٤٥٦٧٨٩';
-  function latinDigits(){
+  function fixTd(td){
+    if(!td || td.nodeType!==1) return;
     var ae=document.activeElement;
     if(ae && ae.closest && ae.closest('td, .jss_editor, textarea, input')) return;
-    var tds=document.querySelectorAll('.jss_worksheet td');
-    for(var i=0;i<tds.length;i++){
-      var td=tds[i];
-      if(td.getAttribute('data-sa-num')) continue;
-      var t=td.textContent;
+    var w=document.createTreeWalker(td, NodeFilter.SHOW_TEXT, null), n, jobs=[];
+    while((n=w.nextNode())){
+      var t=n.nodeValue;
       if(t && /[\u0660-\u0669]/.test(t)){
-        var conv=t.replace(/[\u0660-\u0669]/g, function(d){ return String(ARD.indexOf(d)) });
-        if(conv!==t){ td.textContent=conv; td.setAttribute('data-sa-num','1'); setTimeout(function(){ td.removeAttribute('data-sa-num') }, 400) }
+        jobs.push([n, t.replace(/[\u0660-\u0669]/g, function(d){ return String(ARD.indexOf(d)) })]);
       }
     }
+    jobs.forEach(function(j){ try{ j[0].nodeValue=j[1] }catch(e){} });
+  }
+  function scanAll(){
+    var tds=document.querySelectorAll('.jss_worksheet td');
+    for(var i=0;i<tds.length;i++) fixTd(tds[i]);
+  }
+  function observe(){
+    var host=document.querySelector('.jss_worksheet');
+    if(!host){ setTimeout(observe, 800); return }
+    if(host.__saObs) return;
+    host.__saObs=new MutationObserver(function(muts){
+      for(var i=0;i<muts.length;i++){
+        var m=muts[i];
+        if(m.type==='characterData'){ fixTd(m.target.parentElement) }
+        else if(m.type==='childList'){ for(var k=0;k<m.addedNodes.length;k++){ var nd=m.addedNodes[k]; if(nd.nodeType===1) fixTd(nd.closest?nd.closest('td')||nd:nd) } }
+      }
+    });
+    host.__saObs.observe(host, {childList:true, subtree:true, characterData:true});
+    scanAll();
   }
 
   function polish(){
-    latinDigits();
+    scanAll();
+    observe();
     css();
     document.querySelectorAll('#log .m').forEach(function(m){
       var t=(m.textContent||'').trim();
