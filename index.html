@@ -3728,5 +3728,220 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 })();
 
 </script>
+<script id="v18-js">
+/* v18: تشفير بيانات الجدول على الجهاز (AES-GCM + PBKDF2، اختياري، off افتراضيًا) */
+(function(){
+  var tries=0;
+  function boot(){ if(!window.__app){ if(tries++<600) return setTimeout(boot,150); return } try{start(window.__app)}catch(e){console.error('v18',e)} }
+  function start(A){
+    if(window.__crypt) return;
+    var PROT=['sheetai.wb','sheetai.imgs','sheetai.snaps'];
+    var META='sheetai.enc';
+    var proto=Storage.prototype;
+    var origGet=proto.getItem, origSet=proto.setItem, origRemove=proto.removeItem;
+    var mem={}, key=null, locked=false, enc=null;
+    try{ enc=JSON.parse(origGet.call(localStorage, META)||'null') }catch(e){ enc=null }
+    function isProt(k){ return PROT.indexOf(k)>=0 }
+    function b64(buf){ var b=new Uint8Array(buf), s=''; for(var i=0;i<b.length;i++) s+=String.fromCharCode(b[i]); return btoa(s) }
+    function unb64(str){ var bin=atob(str), a=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return a }
+    function deriveKey(pass, salt, iter){
+      var enc2=new TextEncoder();
+      return crypto.subtle.importKey('raw', enc2.encode(pass), {name:'PBKDF2'}, false, ['deriveKey']).then(function(base){
+        return crypto.subtle.deriveKey({name:'PBKDF2', salt:salt, iterations:iter, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+      });
+    }
+    function encryptStr(k, txt){
+      var iv=crypto.getRandomValues(new Uint8Array(12));
+      return crypto.subtle.encrypt({name:'AES-GCM', iv:iv}, k, new TextEncoder().encode(txt)).then(function(ct){
+        return 'enc1:'+b64(iv)+':'+b64(ct);
+      });
+    }
+    function decryptStr(k, packed){
+      var parts=String(packed).split(':');
+      if(parts[0]!=='enc1') return Promise.resolve(null);
+      return crypto.subtle.decrypt({name:'AES-GCM', iv:unb64(parts[1])}, k, unb64(parts[2])).then(function(pt){
+        return new TextDecoder().decode(pt);
+      });
+    }
+    function storeEncrypted(name, txt){
+      if(!key) return;
+      encryptStr(key, txt).then(function(packed){ origSet.call(localStorage, name, packed) }).catch(function(e){});
+    }
+    /* ---- hooks ---- */
+    proto.getItem=function(k){
+      if(isProt(k)){
+        if(mem[k]!==undefined) return mem[k];
+        if(locked) return '';
+        return origGet.call(this,k);
+      }
+      return origGet.call(this,k);
+    };
+    proto.setItem=function(k,v){
+      if(isProt(k)){
+        mem[k]=String(v);
+        if(locked) return;
+        storeEncrypted(k, String(v));
+        return;
+      }
+      return origSet.call(this,k,v);
+    };
+    /* ---- handoff بعد فتح القفل ---- */
+    var hand=null;
+    try{ hand=sessionStorage.getItem('sheetai.handoff') }catch(e){}
+    if(hand && enc){
+      try{
+        var payload=JSON.parse(hand);
+        PROT.forEach(function(k){ if(payload[k]!=null) mem[k]=payload[k] });
+        locked=false;
+      }catch(e){}
+      try{ sessionStorage.removeItem('sheetai.handoff') }catch(e){}
+    } else if(enc){
+      locked=true;
+    }
+    function toast(msg){
+      var t=document.createElement('div'); t.textContent=msg;
+      t.style.cssText='position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:9px 14px;border-radius:10px;font:13px system-ui;z-index:9999999;opacity:.95;max-width:86vw;text-align:center';
+      document.body.appendChild(t); setTimeout(function(){ t.remove() },3000);
+    }
+    function lockScreen(){
+      var old=document.getElementById('saCryptScr'); if(old) old.remove();
+      var w=document.createElement('div'); w.id='saCryptScr';
+      w.style.cssText='position:fixed;inset:0;background:#0b3f34;z-index:9999990;display:flex;align-items:center;justify-content:center;padding:20px';
+      w.innerHTML='<div style="background:#fff;border-radius:16px;padding:18px 16px;width:100%;max-width:340px;text-align:center">'+
+        '<div style="font:34px system-ui;margin-bottom:6px">🔐</div>'+
+        '<div style="font:15px system-ui;font-weight:700;color:#0b3f34;margin-bottom:4px">بياناتك مشفّرة</div>'+
+        '<div style="font:12.5px system-ui;color:#777;margin-bottom:12px;line-height:1.6">اكتب كلمة السر عشان تفتح الجدول.<br><b style="color:#b3261e">لو نسيتها، البيانات بتضيع — مفيش استرجاع.</b></div>'+
+        '<input id="saCryIn" type="password" autocomplete="off" style="width:100%;box-sizing:border-box;border:1px solid #cfd6d3;border-radius:10px;padding:11px;font:15px system-ui;text-align:center;margin-bottom:10px">'+
+        '<div id="saCryErr" style="color:#b3261e;font:12.5px system-ui;min-height:16px;margin-bottom:6px"></div>'+
+        '<button id="saCryGo" style="width:100%;background:#0b6b57;color:#fff;border:0;border-radius:10px;padding:12px;font:15px system-ui">فتح</button>'+
+        '</div>';
+      document.body.appendChild(w);
+      var inp=w.querySelector('#saCryIn'), err=w.querySelector('#saCryErr'), go=w.querySelector('#saCryGo');
+      function attempt(){
+        go.textContent='...';
+        var salt=unb64(enc.salt);
+        deriveKey(inp.value, salt, enc.iter).then(function(k){
+          return decryptStr(k, enc.check).then(function(ok){
+            if(ok!=='ok') throw new Error('bad');
+            var jobs=PROT.map(function(name){
+              var packed=origGet.call(localStorage, name);
+              if(!packed || packed.indexOf('enc1:')!==0) return Promise.resolve({name:name, txt:packed});
+              return decryptStr(k, packed).then(function(t){ return {name:name, txt:t} });
+            });
+            return Promise.all(jobs);
+          });
+        }).then(function(list){
+          var payload={};
+          list.forEach(function(it){ if(it.txt!=null) payload[it.name]=it.txt });
+          try{ sessionStorage.setItem('sheetai.handoff', JSON.stringify(payload)) }catch(e){}
+          location.reload();
+        }).catch(function(){
+          err.textContent='كلمة السر غلط';
+          inp.value=''; go.textContent='فتح'; inp.focus();
+        });
+      }
+      go.onclick=attempt;
+      inp.addEventListener('keydown', function(e){ if(e.key==='Enter') attempt() });
+      setTimeout(function(){ try{ inp.focus() }catch(e){} }, 250);
+    }
+    function enable(){
+      var p1=document.getElementById('saCry1').value, p2=document.getElementById('saCry2').value;
+      var e1=document.getElementById('saCryMsg');
+      if(p1.length<6){ e1.textContent='٦ حروف أو أرقام على الأقل'; return }
+      if(p1!==p2){ e1.textContent='الكلمتين مش زي بعض'; return }
+      var salt=crypto.getRandomValues(new Uint8Array(16)), iter=210000;
+      deriveKey(p1, salt, iter).then(function(k){
+        return encryptStr(k,'ok').then(function(check){
+          var meta={v:1, salt:b64(salt), iter:iter, check:check};
+          origSet.call(localStorage, META, JSON.stringify(meta));
+          /* تشفير الموجود حاليًا */
+          var jobs=PROT.map(function(name){
+            var txt=mem[name]!==undefined?mem[name]:origGet.call(localStorage,name);
+            if(txt==null||txt==='') return Promise.resolve();
+            return encryptStr(k, txt).then(function(packed){ origSet.call(localStorage, name, packed) });
+          });
+          return Promise.all(jobs).then(function(){
+            key=k; locked=false;
+            document.getElementById('saCryBox').remove();
+            toast('التشفير اتفعّل — بياناتك على الجهاز بقت مشفّرة');
+          });
+        });
+      }).catch(function(e){ e1.textContent='حصلت مشكلة، جرب تاني' });
+    }
+    function disable(){
+      var p=document.getElementById('saCry1').value;
+      var e1=document.getElementById('saCryMsg');
+      deriveKey(p, unb64(enc.salt), enc.iter).then(function(k){
+        return decryptStr(k, enc.check).then(function(ok){
+          if(ok!=='ok') throw new Error('bad');
+          var jobs=PROT.map(function(name){
+            var packed=origGet.call(localStorage,name);
+            if(!packed||packed.indexOf('enc1:')!==0) return Promise.resolve();
+            return decryptStr(k, packed).then(function(t){ origSet.call(localStorage, name, t); mem[name]=t });
+          });
+          return Promise.all(jobs);
+        });
+      }).then(function(){
+        origRemove.call(localStorage, META);
+        key=null; locked=false; enc=null;
+        document.getElementById('saCryBox').remove();
+        toast('اتشال التشفير');
+      }).catch(function(){ e1.textContent='كلمة السر غلط' });
+    }
+    function settings(){
+      enc=JSON.parse(origGet.call(localStorage, META)||'null');
+      var old=document.getElementById('saCryBox'); if(old) old.remove();
+      var w=document.createElement('div'); w.id='saCryBox';
+      w.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999995;display:flex;align-items:center;justify-content:center;padding:16px';
+      var body;
+      if(enc){
+        body='<div style="font:12.5px system-ui;color:#0b6b57;font-weight:700;margin-bottom:10px">التشفير مفعّل ✓</div>'+
+          '<div style="font:12.5px system-ui;color:#777;line-height:1.7;margin-bottom:10px">اكتب كلمة السر عشان تشيل التشفير.</div>'+
+          '<input id="saCry1" type="password" placeholder="كلمة السر" autocomplete="off" style="width:100%;box-sizing:border-box;border:1px solid #cfd6d3;border-radius:10px;padding:10px;font:14px system-ui;margin-bottom:10px">'+
+          '<button id="saCryOff" style="width:100%;background:#fdecea;color:#b3261e;border:0;border-radius:10px;padding:11px;font:14px system-ui">إزالة التشفير</button>';
+      } else {
+        body='<div style="font:12.5px system-ui;color:#777;line-height:1.75;margin-bottom:10px;background:#fff8e6;border:1px solid #f0e0b0;border-radius:10px;padding:10px">'+
+          '<b style="color:#7a5b00">قبل ما تفعّل، اقرأ ده:</b><br>'+
+          '• <b>لو نسيت كلمة السر، البيانات بتضيع خلاص — مفيش استرجاع.</b><br>'+
+          '• التشفير بيحمي الملفات والنسخ اللي على الجهاز، <b>مش بيحمي من حد مسيطر على الجهاز وهو مفتوح.</b>'+
+          '</div>'+
+          '<input id="saCry1" type="password" placeholder="كلمة السر (٦ حروف أو أكتر)" autocomplete="off" style="width:100%;box-sizing:border-box;border:1px solid #cfd6d3;border-radius:10px;padding:10px;font:14px system-ui;margin-bottom:8px">'+
+          '<input id="saCry2" type="password" placeholder="تأكيد كلمة السر" autocomplete="off" style="width:100%;box-sizing:border-box;border:1px solid #cfd6d3;border-radius:10px;padding:10px;font:14px system-ui;margin-bottom:10px">'+
+          '<button id="saCryOn" style="width:100%;background:#0b6b57;color:#fff;border:0;border-radius:10px;padding:11px;font:14px system-ui">فعّل التشفير</button>';
+      }
+      w.innerHTML='<div style="background:#fff;border-radius:16px;padding:16px;width:100%;max-width:350px;max-height:88vh;overflow:auto">'+
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><b style="font:15px system-ui">🔐 تشفير بيانات الجدول</b>'+
+        '<button id="saCryClose" style="background:#eef3f1;border:0;border-radius:9px;padding:7px 12px;font:13px system-ui;color:#0b3f34">قفل</button></div>'+
+        body+
+        '<div id="saCryMsg" style="color:#b3261e;font:12.5px system-ui;min-height:16px;margin-top:8px"></div>'+
+        '</div>';
+      document.body.appendChild(w);
+      w.onclick=function(e){ if(e.target===w) w.remove() };
+      w.querySelector('#saCryClose').onclick=function(){ w.remove() };
+      var on=w.querySelector('#saCryOn'), off=w.querySelector('#saCryOff');
+      if(on) on.onclick=enable;
+      if(off) off.onclick=disable;
+    }
+    function addButtons(){
+      var tools=document.getElementById('qTools');
+      if(tools && !document.getElementById('qCry')){
+        var b=document.createElement('button'); b.type='button'; b.id='qCry'; b.textContent='🔐 تشفير البيانات';
+        b.onclick=settings; tools.insertBefore(b, tools.firstChild);
+      }
+      var menu=document.querySelector('.top .menu');
+      if(menu && !document.getElementById('mCry')){
+        var m=document.createElement('button'); m.type='button'; m.id='mCry'; m.className='lb'; m.textContent='🔐 تشفير بيانات الجدول';
+        m.onclick=function(e){ e.preventDefault(); e.stopPropagation(); menu.classList.remove('on'); settings() };
+        menu.appendChild(m);
+      }
+    }
+    setInterval(addButtons, 900);
+    if(locked) setTimeout(lockScreen, 500);
+    window.__crypt={settings:settings, locked:function(){return locked}, has:function(){return !!JSON.parse(origGet.call(localStorage,META)||'null')}};
+  }
+  boot();
+})();
+
+</script>
 </body>
 </html>
