@@ -2222,8 +2222,9 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       <button data-q="stats">Σ إحصاء العمود</button>
     </div>
     <div id="qOut" style="display:none;margin-top:9px;border:1px solid var(--line,#e0e0e0);border-radius:10px;padding:9px 10px;font-size:12.6px;line-height:1.75;color:var(--ink2,#444)"></div>`;
-  var body=panel.querySelector('.tpl');
-  if(body && body.parentElement) body.parentElement.insertBefore(sec, body);
+  var tpl=panel.querySelector('.tpl');
+  if(tpl && tpl.parentElement) tpl.parentElement.insertBefore(sec, tpl.nextSibling);
+  else panel.appendChild(sec);
   var out=document.getElementById('qOut');
   function show(html){ out.style.display='block'; out.innerHTML=html }
 
