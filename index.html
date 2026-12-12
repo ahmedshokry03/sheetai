@@ -1989,7 +1989,10 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   .aiw .tpl button{flex:1 1 46%;font-family:inherit;font-size:12.5px;font-weight:700;padding:11px 8px;border-radius:11px;border:1px solid var(--line,#d8d8d8);background:transparent;color:var(--ink,#111);text-align:center}
   .aiw .sec{font-size:12px;font-weight:800;color:var(--ink2,#666);margin:14px 0 7px}
   #aiColBtn{display:inline-flex;align-items:center;gap:5px}
-  #sheet{scroll-behavior:smooth;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .jss_content{scroll-behavior:smooth;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .jss_content::-webkit-scrollbar{height:9px}
+  .jss_content::-webkit-scrollbar-thumb{background:rgba(0,0,0,.26);border-radius:99px}
+  .jss_content::-webkit-scrollbar-thumb:hover{background:rgba(0,0,0,.4)}
   `;document.head.appendChild(st);
 
   /* ---------- panel ---------- */
@@ -2117,15 +2120,18 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       }
     }
     if(!maxc) return;
+    sh.widths=sh.widths||{};
     for(i=0;i<maxc;i++){
       var len=0;
       for(r2=0;r2<lr;r2++){
         var v=String((sh.data[r2]||[])[i]==null?'':(sh.data[r2]||[])[i]);
         if(v.length>len) len=v.length;
       }
-      var px=Math.min(150, Math.max(56, Math.round(len*7.2)+16));
-      try{A.runToolAction({type:'set_width',column:letter(i),width:px},'عرض '+letter(i))}catch(e){}
+      sh.widths[i]=Math.min(150, Math.max(56, Math.round(len*7.2)+16));
     }
+    var padded=Math.max(12,(sh.data[0]||[]).length-1);
+    for(i=maxc;i<=padded;i++) sh.widths[i]=40;
+    try{A.runToolAction({type:'set_width',column:letter(0),width:sh.widths[0]||56},'ضبط عرض الأعمدة')}catch(e){}
   }
   function applyTpl(k){
     var t=TPL[k]; if(!t)return;
