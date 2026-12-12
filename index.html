@@ -4546,6 +4546,15 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     }
 
     function addButtons(){
+      var anchor=document.getElementById('btnExport');
+      if(anchor && anchor.parentElement && !document.getElementById('qBc2')){
+        var tb=anchor.cloneNode(true);
+        tb.id='qBc2'; tb.type='button';
+        tb.innerHTML=''; tb.textContent='باركود';
+        tb.title='توليد باركود في خلية أو قراءة باركود بالكاميرا';
+        tb.onclick=open;
+        anchor.parentElement.insertBefore(tb, anchor);
+      }
       var tools=document.getElementById('qTools');
       if(tools && !document.getElementById('qBc')){
         var b=document.createElement('button'); b.type='button'; b.id='qBc'; b.textContent='باركود';
