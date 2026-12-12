@@ -1949,7 +1949,9 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <script id="v4-js">
 /* v4: عمود بالذكاء الاصطناعي + قوالب جاهزة */
 (function(){
-  var A=window.__app; if(!A) return;
+  var tries=0;
+  function boot(){ if(!window.__app){ if(tries++<600) return setTimeout(boot,150); return } try{start(window.__app)}catch(e){console.error('v4',e)} }
+  function start(A){
   var ar=true;
   function $(s,r){return (r||document).querySelector(s)}
   function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
@@ -2108,6 +2110,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     });
   }
   window.__ai={open:open,fill:runFill,tpl:applyTpl,get busy(){return busy}};
+  }
+  boot();
 })();
 
 </script>
