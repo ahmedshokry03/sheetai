@@ -5744,7 +5744,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   function label(id){
     var b = document.getElementById(id);
     if (!b) return '';
-    var t = (b.getAttribute('aria-label') || b.getAttribute('title') || b.textContent || '').trim();
+    var t = (b.textContent || '').trim();
+    if (!t) t = (b.getAttribute('aria-label') || b.getAttribute('title') || '').trim();
     return t.slice(0, 26);
   }
 
