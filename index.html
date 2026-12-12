@@ -30,6 +30,7 @@
 .sj-toast{position:fixed;inset-inline:0;bottom:88px;z-index:99995;display:flex;justify-content:center;pointer-events:none}
 .sj-toast span{background:#123c33;color:#fff;font-size:13px;padding:9px 14px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 @media(max-width:520px){.sj-grid{grid-template-columns:1fr 1fr}.sj-dlg{padding:14px 12px}}
+.sj-src{font-size:10.5px;color:#7d8f88;line-height:1.45;border-top:1px dashed #e2ece8;padding-top:4px;margin-top:2px}
 /* v30: help dialog + tooltips + first-run lead */
 .sj-sec{font-size:13px;font-weight:800;color:#0f3d33;margin:14px 0 6px}
 .sj-tiplist{border:1px solid #e3ece8;border-radius:12px;overflow:hidden}
@@ -5615,6 +5616,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       c.appendChild(el('div','sj-ico',j.ico));
       c.appendChild(el('div','sj-name',j.name));
       c.appendChild(el('div','sj-why',j.why));
+      if (j.src) c.appendChild(el('div','sj-src','المصدر: ' + j.src));
       c.appendChild(el('div','sj-open','افتح القالب ←'));
       c.onclick = function(){
         close();
@@ -5904,6 +5906,141 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   }
   if (!boot()) {
     var n = 0, iv = setInterval(function(){ n++; if (boot() || n > 120) clearInterval(iv); }, 250);
+    window.addEventListener('load', boot);
+  }
+})();
+
+</script>
+<script id="v32-js">
+/* v32: sourced, job-real templates (columns taken from published record systems) */
+(function(){
+  var PENDING = [];
+  function reg(id, obj){ PENDING.push([id, obj]); }
+
+  /* 1) poultry layer production — PoultryHub layer record sheet + TNAU poultry farm records */
+  reg('poultry_layer', {
+    cat: 'agri',
+    title: 'سجل إنتاج البياض',
+    client: 'افتح سجل إنتاج البياض',
+    message: 'فتحت سجل إنتاج البياض: العلف والنافق والبيض الصالح وغير الصالح يوم بيوم، ونسبة الإنتاج وقيمة البيض بتتحسب لوحدها.',
+    src: 'PoultryHub «Layer record sheet» + TNAU Poultry Farm Records',
+    head: ['التاريخ','عمر القطيع (أسبوع)','عدد الدجاج الحي','النافق','العلف (شيكارة)','بيض صالح','بيض غير صالح','إجمالي البيض','نسبة الإنتاج %','سعر البيضة','قيمة الإنتاج'],
+    formats: {'8':'0.0%','9':'#,##0.00','10':'#,##0'},
+    rows: [
+      ['2026-12-01',20,4800,2,12,4380,60,'=F{r}+G{r}','=H{r}/C{r}',3.25,'=H{r}*J{r}'],
+      ['2026-12-02',20,4798,4,12,4410,45,'=F{r}+G{r}','=H{r}/C{r}',3.25,'=H{r}*J{r}'],
+      ['2026-12-03',20,4794,1,12,4455,38,'=F{r}+G{r}','=H{r}/C{r}',3.25,'=H{r}*J{r}'],
+      ['2026-12-04',20,4793,3,12,4402,52,'=F{r}+G{r}','=H{r}/C{r}',3.25,'=H{r}*J{r}'],
+      ['2026-12-05',20,4790,0,12,4470,30,'=F{r}+G{r}','=H{r}/C{r}',3.25,'=H{r}*J{r}']
+    ],
+    totals: {'4':'sum','5':'sum','6':'sum','7':'sum','10':'sum'},
+    why: 'السجل اللي المفرخة فعلاً بتمسكه: علف ونافق وبيض صالح وغير صالح كل يوم، ونسبة الإنتاج وقيمة البيض تتحسب لوحدها.'
+  });
+
+  /* 2) medicine / pharmacy stock control card — MOH Kenya stock control card */
+  reg('medicine_stock', {
+    cat: 'none',
+    title: 'كارت صنف دواء (وارد ومنصرف)',
+    client: 'افتح كارت صنف دواء',
+    message: 'فتحت كارت الصنف: وارد ومنصرف والرصيد بيتحسب لوحده من الصف اللي قبله، ومعاه تاريخ الانتهاء.',
+    src: 'وزارة الصحة الكينية — Stock Control Card (S-11)',
+    head: ['التاريخ','رقم المستند','الجهة / المورد','الوارد','المنصرف','الرصيد','تاريخ الانتهاء','المسؤول'],
+    formats: {'3':'#,##0','4':'#,##0','5':'#,##0'},
+    rows: [
+      ['2026-12-01','رصيد افتتاحي','—',0,0,1200,'2027-06-30','أ. سعيد'],
+      ['2026-12-02','S-11/1042','شركة النيل',600,0,'=F{r-1}+D{r}-E{r}','2028-01-31','أ. سعيد'],
+      ['2026-12-03','S-11/1051','صيدلية النور',0,150,'=F{r-1}+D{r}-E{r}','2028-01-31','أ. سعيد'],
+      ['2026-12-04','S-11/1063','شركة النيل',400,0,'=F{r-1}+D{r}-E{r}','2028-03-31','أ. سعيد'],
+      ['2026-12-05','S-11/1077','مستشفى الأمل',0,300,'=F{r-1}+D{r}-E{r}','2028-03-31','أ. سعيد']
+    ],
+    why: 'كارت الصنف الرسمي: كل وارد ومنصرف بتاريخه ومستنده، والرصيد بيتحسب لوحده، وتاريخ الانتهاء جنبه عشان متصرفش دواء منتهي.'
+  });
+
+  /* 3) workshop job card — Workshop Hub job card */
+  reg('workshop_job', {
+    cat: 'trade',
+    title: 'كارت ورشة وصيانة',
+    client: 'افتح كارت الورشة',
+    message: 'فتحت كارت الورشة: طلب العميل، الشغل اللي اتعمل بالساعات، قطع الغيار، والإجمالي بيتحسب لوحده.',
+    src: 'Workshop Hub — Job Card template',
+    head: ['رقم الكارت','التاريخ','العميل','التليفون','العربية / الماكينة','الكيلومتر','طلب العميل','الشغل اللي اتعمل','ساعات العمل','سعر الساعة','إجمالي الشغل','قطع الغيار','الإجمالي','حالة التسليم'],
+    formats: {'6':'#,##0','8':'0.0','9':'#,##0','10':'#,##0','11':'#,##0','12':'#,##0'},
+    rows: [
+      ['J-1041','2026-12-01','محمد عبد الله','01001234567','تويوتا كورولا 2015',142000,'صوت في الفرامل','تغيير تيل فرامل أمامي',2,150,'=I{r}*J{r}',850,'=K{r}+L{r}','اتسلّمت'],
+      ['J-1042','2026-12-01','شركة دلتا','01112345678','فان هيونداي',89000,'صيانة دورية','تغيير زيت وفلاتر',1.5,150,'=I{r}*J{r}',1200,'=K{r}+L{r}','اتسلّمت'],
+      ['J-1043','2026-12-02','سيد رمضان','01223456789','موتوسيكل هوندا',32000,'مش بيدور','تنظيف كربراتير وبطارية',3,120,'=I{r}*J{r}',700,'=K{r}+L{r}','شغال'],
+      ['J-1044','2026-12-02','نورا فتحي','01034567890','نيسان صني 2018',61000,'تكييف ضعيف','شحن فريون وتنظيف فلتر',2.5,150,'=I{r}*J{r}',450,'=K{r}+L{r}','مستنية قطعة'],
+      ['J-1045','2026-12-03','مخبز السلام','01145678901','سيارة نقل','—','اهتزاز في العجل','ترصيص وتربيط عجل',1,180,'=I{r}*J{r}',0,'=K{r}+L{r}','اتسلّمت']
+    ],
+    totals: {'10':'sum','11':'sum','12':'sum'},
+    why: 'كارت الورشة اللي بيتمسك في الإصلاح: طلب العميل، الساعات، قطع الغيار، والإجمالي جاهز — بدل ورق بيضيع.'
+  });
+
+  /* 4) construction BOQ — standard bill of quantities structure */
+  reg('boq', {
+    cat: 'trade',
+    title: 'حصر كميات (مقاولات)',
+    client: 'افتح حصر الكميات',
+    message: 'فتحت حصر الكميات: بند ووصف ووحدة وكمية وسعر، والإجمالي بيتحسب لوحده لكل بند.',
+    src: 'Bill of Quantities — Site Setu sample BOQ',
+    head: ['رقم البند','الوصف','الوحدة','الكمية','سعر الوحدة','الإجمالي'],
+    formats: {'3':'#,##0.00','4':'#,##0.00','5':'#,##0.00'},
+    rows: [
+      ['1.1','حفر أساسات بجميع أنواع التربة','م3',220,180,'=D{r}*E{r}'],
+      ['1.2','خرسانة عادية للقواعد','م3',18,4800,'=D{r}*E{r}'],
+      ['1.3','خرسانة مسلحة للقواعد والشدادات','م3',46,7200,'=D{r}*E{r}'],
+      ['2.1','خرسانة مسلحة أعمدة وكمرات وأسقف','م3',160,7600,'=D{r}*E{r}'],
+      ['2.2','حديد تسليح توريد وتقطيع وتركيب','طن',21,68000,'=D{r}*E{r}'],
+      ['2.3','مباني طوب 25 سم','م3',210,6100,'=D{r}*E{r}'],
+      ['3.1','محارة داخلية','م2',2400,280,'=D{r}*E{r}']
+    ],
+    totals: {'5':'sum'},
+    why: 'حصر الكميات بالمقايسة: كل بند بوحدته وكميته وسعره، والإجمالي بيتجمع لوحده — أساس أي عرض سعر لمقاول.'
+  });
+
+  /* 5) Egypt attendance + payroll — Keyt Egypt attendance/payroll sheet (Labour Law) */
+  reg('hr_payroll_eg', {
+    cat: 'acct',
+    title: 'حضور ومرتبات (مصر)',
+    client: 'افتح شيت الحضور والمرتبات',
+    message: 'فتحت شيت الحضور والمرتبات: الأساسي والبدلات والغياب والتأخير والإضافي، والخصم والتأمينات والصافي بيتحسبوا لوحدهم.',
+    src: 'Keyt HR — شيت حضور ومرتبات بالقانون المصري',
+    head: ['الموظف','الأساسي','البدلات','أيام العمل','أيام الغياب','دقايق التأخير','ساعات إضافي','أجر اليوم','خصم الغياب','خصم التأخير','أجر الإضافي','التأمينات 11%','الصافي'],
+    formats: {'1':'#,##0','2':'#,##0','7':'#,##0.00','8':'#,##0','9':'#,##0','10':'#,##0','11':'#,##0','12':'#,##0'},
+    rows: [
+      ['أحمد سيد',6000,500,26,0,0,6,'=(B{r}+C{r})/26','=H{r}*E{r}','=ROUND(H{r}/8/60*F{r},2)','=ROUND(H{r}/8*G{r}*1.5,2)','=ROUND((B{r}+C{r})*0.11,2)','=ROUND(B{r}+C{r}+K{r}-I{r}-J{r}-L{r},2)'],
+      ['منى فتحي',7500,600,26,1,20,0,'=(B{r}+C{r})/26','=H{r}*E{r}','=ROUND(H{r}/8/60*F{r},2)','=ROUND(H{r}/8*G{r}*1.5,2)','=ROUND((B{r}+C{r})*0.11,2)','=ROUND(B{r}+C{r}+K{r}-I{r}-J{r}-L{r},2)'],
+      ['كريم عادل',5000,0,26,2,0,12,'=(B{r}+C{r})/26','=H{r}*E{r}','=ROUND(H{r}/8/60*F{r},2)','=ROUND(H{r}/8*G{r}*1.5,2)','=ROUND((B{r}+C{r})*0.11,2)','=ROUND(B{r}+C{r}+K{r}-I{r}-J{r}-L{r},2)'],
+      ['هدى مصطفى',9000,800,26,0,45,4,'=(B{r}+C{r})/26','=H{r}*E{r}','=ROUND(H{r}/8/60*F{r},2)','=ROUND(H{r}/8*G{r}*1.5,2)','=ROUND((B{r}+C{r})*0.11,2)','=ROUND(B{r}+C{r}+K{r}-I{r}-J{r}-L{r},2)']
+    ],
+    totals: {'1':'sum','2':'sum','8':'sum','9':'sum','10':'sum','11':'sum','12':'sum'},
+    why: 'شيت المرتبات بالأسلوب المصري: خصم غياب وتأخير، أجر إضافي، تأمينات 11%، وصافي كل موظف — بحساب شغال مش تقديري.'
+  });
+
+  var NEW_JOBS = [
+    {id:'poultry_layer', ico:'🐔', name:'مفرخة / إنتاج بيض', why:'علف ونافق وبيض صالح وغير صالح يوم بيوم، ونسبة الإنتاج وقيمة البيض تتحسب لوحدها.', src:'PoultryHub Layer Record Sheet + TNAU'},
+    {id:'medicine_stock', ico:'💊', name:'صيدلية / مخزون دواء', why:'وارد ومنصرف ورصيد بيتحسب لوحده، وتاريخ الانتهاء جنب كل صنف.', src:'وزارة الصحة الكينية — Stock Control Card'},
+    {id:'workshop_job', ico:'🔧', name:'ورشة وصيانة', why:'كارت شغل: طلب العميل، الساعات، قطع الغيار، والإجمالي جاهز.', src:'Workshop Hub — Job Card'},
+    {id:'boq', ico:'🏗️', name:'مقاولات وحصر كميات', why:'بند ووحدة وكمية وسعر، والإجمالي بيتجمع لوحده لكل بند.', src:'Site Setu — Bill of Quantities'},
+    {id:'hr_payroll_eg', ico:'🧾', name:'حضور ومرتبات (مصر)', why:'غياب وتأخير وإضافي وتأمينات 11% وصافي كل موظف بحساب شغال.', src:'Keyt HR — شيت الحضور والمرتبات'}
+  ];
+
+  function boot(){
+    var A = window.__app;
+    if (!A || !A.TEMPLATES || !A.addTemplate) return false;
+    var T = A.TEMPLATES;
+    for (var i = 0; i < PENDING.length; i++) { var p = PENDING[i]; if (!T[p[0]]) T[p[0]] = p[1]; }
+    var jobs = window.sheetai && window.sheetai.jobs;
+    if (jobs && jobs.list && !jobs.list.__v32) {
+      NEW_JOBS.forEach(function(j){
+        if (!jobs.list.some(function(x){ return x.id === j.id; })) jobs.list.push(j);
+      });
+      jobs.list.__v32 = true;
+    }
+    return true;
+  }
+  if (!boot()) {
+    var n = 0, iv = setInterval(function(){ n++; if (boot() || n > 160) clearInterval(iv); }, 250);
     window.addEventListener('load', boot);
   }
 })();
