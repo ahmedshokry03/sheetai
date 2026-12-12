@@ -5094,7 +5094,27 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   }
 
   var changed=new Set();
+  var REV={}; Object.keys(D).forEach(function(k){ if(REV[D[k]]==null) REV[D[k]]=k });
+
+  function restoreScan(){
+    var w=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n, jobs=[];
+    while((n=w.nextNode())){
+      var v=n.nodeValue; if(!v) continue;
+      var t=v.trim(); if(!t) continue;
+      if(REV[t]!=null){ jobs.push([n, v.replace(t, REV[t])]) }
+    }
+    jobs.forEach(function(j){ try{ j[0].nodeValue=j[1] }catch(e){} });
+    document.querySelectorAll('[placeholder],[title],[aria-label]').forEach(function(e){
+      ['placeholder','title','aria-label'].forEach(function(a){
+        var v=e.getAttribute(a); if(!v) return;
+        var t=v.trim();
+        if(REV[t]!=null) e.setAttribute(a, v.replace(t, REV[t]));
+      });
+    });
+  }
+
   function restore(){
+    restoreScan();
     if(!changed.size) return;
     changed.forEach(function(n){ try{ if(n.__saAr!=null && n.parentNode){ n.nodeValue=n.__saAr } }catch(e){} });
     changed.clear();
