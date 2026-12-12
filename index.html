@@ -8,7 +8,7 @@
   function start(A){
     if(window.__cryptInstalled) return;
     window.__cryptInstalled=true;
-    var PROT=['sheetai.wb','sheetai.imgs','sheetai.snaps'];
+    var PROT=['sheetai.wb','sheetai.imgs','sheetai.snaps','sheetai.persist'];
     var META='sheetai.enc';
     var proto=Storage.prototype;
     var origGet=proto.getItem, origSet=proto.setItem, origRemove=proto.removeItem;
@@ -4000,7 +4000,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   function start(A){
     if(window.__cryptInstalled) return;
     window.__cryptInstalled=true;
-    var PROT=['sheetai.wb','sheetai.imgs','sheetai.snaps'];
+    var PROT=['sheetai.wb','sheetai.imgs','sheetai.snaps','sheetai.persist'];
     var META='sheetai.enc';
     var proto=Storage.prototype;
     var origGet=proto.getItem, origSet=proto.setItem, origRemove=proto.removeItem;
@@ -4263,7 +4263,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   function boot(){ if(!window.__app){ if(tries++<600) return setTimeout(boot,150); return } try{start(window.__app)}catch(e){console.error('v19',e)} }
   function start(A){
     if(window.__persist) return;
-    var KEY='sheetai.wb', lastSig='', restoring=false;
+    var KEY='sheetai.persist', lastSig='', restoring=false;
     function colName(i){ var s='', n=i+1; while(n>0){ var m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=(n-m-1)/26 } return s }
     function modelJson(){
       try{ return JSON.stringify({v:1, sheets:(A.wb.sheets||[]).map(function(sh){ return {name:sh.name, data:sh.data||[]} })}) }catch(e){ return null }
