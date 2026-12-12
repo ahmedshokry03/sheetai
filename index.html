@@ -13,8 +13,10 @@
     var proto=Storage.prototype;
     var origGet=proto.getItem, origSet=proto.setItem, origRemove=proto.removeItem;
     var mem={}, key=null, locked=false, enc=null;
-    try{ enc=JSON.parse(origGet.call(localStorage, META)||'null') }catch(e){ enc=null }
+    try{ enc=JSON.parse(origGet.call(localStorage, mapKey(META))||'null') }catch(e){ enc=null }
     function isProt(k){ return PROT.indexOf(k)>=0 }
+    var TESTNS=false; try{ TESTNS=/[?&]test=1(&|$)/.test(location.search) }catch(e){}
+    function mapKey(k){ k=String(k); return (TESTNS && k.indexOf('sheetai.')===0) ? 'sheetai.test.'+k.slice(8) : k }
     function b64(buf){ var b=new Uint8Array(buf), s=''; for(var i=0;i<b.length;i++) s+=String.fromCharCode(b[i]); return btoa(s) }
     function unb64(str){ var bin=atob(str), a=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return a }
     function deriveKey(pass, salt, iter){
@@ -39,11 +41,11 @@
     function storeEncrypted(name, txt){
       var K=window.__cryptKey||key;
       if(!K){
-        var hasMeta=false; try{ hasMeta=!!origGet.call(localStorage, META) }catch(e){}
+        var hasMeta=false; try{ hasMeta=!!origGet.call(localStorage, mapKey(META)) }catch(e){}
         if(hasMeta){ window.__cryptErr='locked'; return }
-        origSet.call(localStorage, name, txt); window.__cryptErr=null; return;
+        origSet.call(localStorage, mapKey(name), txt); window.__cryptErr=null; return;
       }
-      encryptStr(K, txt).then(function(packed){ origSet.call(localStorage, name, packed) })
+      encryptStr(K, txt).then(function(packed){ origSet.call(localStorage, mapKey(name), packed) })
         .catch(function(e){ window.__cryptErr=String((e&&e.message)||e) });
     }
     /* ---- hooks ---- */
@@ -51,9 +53,9 @@
       if(isProt(k)){
         if(mem[k]!==undefined) return mem[k];
         if(locked) return '';
-        return origGet.call(this,k);
+        return origGet.call(this, mapKey(k));
       }
-      return origGet.call(this,k);
+      return origGet.call(this, mapKey(k));
     };
     proto.setItem=function(k,v){
       if(isProt(k)){
@@ -62,13 +64,13 @@
         storeEncrypted(k, String(v));
         return;
       }
-      return origSet.call(this,k,v);
+      return origSet.call(this, mapKey(k), v);
     };
     if(enc) locked=true;
     try{ sessionStorage.removeItem('sheetai.handoff') }catch(e){}
     /* لو القفل مفعّل، أي قيمة سايبة على الجهاز كنص عادي بتتشال */
-    if(enc){ PROT.forEach(function(k){ var v=null; try{ v=origGet.call(localStorage,k) }catch(e){}
-      if(v && v.indexOf('enc1:')!==0){ try{ origRemove.call(localStorage,k) }catch(e){} } }) }
+    if(enc){ PROT.forEach(function(k){ var v=null; try{ v=origGet.call(localStorage,mapKey(k)) }catch(e){}
+      if(v && v.indexOf('enc1:')!==0){ try{ origRemove.call(localStorage,mapKey(k)) }catch(e){} } }) }
     function colName(i){ var s2='', n=i+1; while(n>0){ var m=(n-1)%26; s2=String.fromCharCode(65+m)+s2; n=(n-m-1)/26 } return s2 }
     function applyPayload(payload){
       if(!payload||!payload.wb) return 0;
@@ -109,7 +111,7 @@
           return decryptStr(k, enc.check).then(function(ok){
             if(ok!=='ok') throw new Error('bad');
             var jobs=PROT.map(function(name){
-              var packed=origGet.call(localStorage, name);
+              var packed=origGet.call(localStorage, mapKey(name));
               if(!packed || packed.indexOf('enc1:')!==0) return Promise.resolve({name:name, txt:packed});
               return decryptStr(k, packed).then(function(t){ return {name:name, txt:t} })
                 .catch(function(){ window.__cryptBad=(window.__cryptBad||[]).concat([name]); return {name:name, txt:null} });
@@ -147,16 +149,16 @@
     function liveWb(){
       try{ return JSON.stringify({sheets:(A.wb.sheets||[]).map(function(sh){ return {name:sh.name, data:sh.data||[]} })}) }catch(e){ return null }
     }
-    function isEncOn(){ try{ return !!origGet.call(localStorage, META) }catch(e){ return false } }
+    function isEncOn(){ try{ return !!origGet.call(localStorage, mapKey(META)) }catch(e){ return false } }
     function sweep(k){
       if(!isEncOn()) return Promise.resolve();
       k=k||window.__cryptKey||key;
       var lw=liveWb(); if(lw) mem['sheetai.wb']=lw;
       var jobs=PROT.map(function(name){
-        var cur=origGet.call(localStorage, name);
+        var cur=origGet.call(localStorage, mapKey(name));
         if(cur==null||cur===''||cur.indexOf('enc1:')===0) return Promise.resolve();
         var txt=(mem[name]!==undefined)?mem[name]:cur;
-        return encryptStr(k, txt).then(function(packed){ origSet.call(localStorage, name, packed) });
+        return encryptStr(k, txt).then(function(packed){ origSet.call(localStorage, mapKey(name), packed) });
       });
       return Promise.all(jobs);
     }
@@ -172,7 +174,7 @@
         var meta={v:1, salt:b64(salt), iter:iter, check:check};
         key=k; window.__cryptKey=k; locked=false;
         await sweep(k);
-        origSet.call(localStorage, META, JSON.stringify(meta));
+        origSet.call(localStorage, mapKey(META), JSON.stringify(meta));
         var bx=document.getElementById('saCryBox'); if(bx) bx.remove();
         toast('التشفير اتفعّل — بياناتك على الجهاز بقت مشفّرة');
       }catch(e){
@@ -197,17 +199,17 @@
         });
       }).then(function(out){
         /* القفل يتشال الأول، وبعدها القيم ترجع نص عادي — من غير ما الدورة التلقائية تعيد تشفيرها */
-        origRemove.call(localStorage, META);
+        origRemove.call(localStorage, mapKey(META));
         key=null; window.__cryptKey=null; locked=false; enc=null;
         PROT.forEach(function(name){
-          if(out[name]!=null){ mem[name]=out[name]; origSet.call(localStorage, name, out[name]) }
+          if(out[name]!=null){ mem[name]=out[name]; origSet.call(localStorage, mapKey(name), out[name]) }
         });
         var bx=document.getElementById('saCryBox'); if(bx) bx.remove();
         toast('اتشال التشفير — بياناتك بقت نص عادي على الجهاز');
       }).catch(function(){ if(e1) e1.textContent='كلمة السر غلط' });
     }
     function settings(){
-      enc=JSON.parse(origGet.call(localStorage, META)||'null');
+      enc=JSON.parse(origGet.call(localStorage, mapKey(META))||'null');
       var old=document.getElementById('saCryBox'); if(old) old.remove();
       var w=document.createElement('div'); w.id='saCryBox';
       w.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999995;display:flex;align-items:center;justify-content:center;padding:16px';
@@ -257,7 +259,7 @@
     /* مسار الـ handoff اتشال: كل فتح بيسأل على كلمة السر */
     setInterval(function(){ var K=window.__cryptKey||key; if(K && !locked && isEncOn()) sweep(K) }, 5000);
     if(locked) setTimeout(lockScreen, 500);
-    window.__crypt={test:async function(){ try{ var p=await encryptStr(window.__cryptKey||key,'x'); return {ok:true,head:p.slice(0,12)} }catch(e){ return {err:String((e&&e.message)||e)} } }, settings:settings, locked:function(){return locked}, state:function(){return {key:!!key, locked:locked}}, has:function(){return !!JSON.parse(origGet.call(localStorage,META)||'null')}};
+    window.__crypt={test:async function(){ try{ var p=await encryptStr(window.__cryptKey||key,'x'); return {ok:true,head:p.slice(0,12)} }catch(e){ return {err:String((e&&e.message)||e)} } }, settings:settings, locked:function(){return locked}, state:function(){return {key:!!key, locked:locked}}, has:function(){return !!JSON.parse(origGet.call(localStorage,mapKey(META))||'null')}};
   }
   boot();
 })();
@@ -4004,8 +4006,10 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     var proto=Storage.prototype;
     var origGet=proto.getItem, origSet=proto.setItem, origRemove=proto.removeItem;
     var mem={}, key=null, locked=false, enc=null;
-    try{ enc=JSON.parse(origGet.call(localStorage, META)||'null') }catch(e){ enc=null }
+    try{ enc=JSON.parse(origGet.call(localStorage, mapKey(META))||'null') }catch(e){ enc=null }
     function isProt(k){ return PROT.indexOf(k)>=0 }
+    var TESTNS=false; try{ TESTNS=/[?&]test=1(&|$)/.test(location.search) }catch(e){}
+    function mapKey(k){ k=String(k); return (TESTNS && k.indexOf('sheetai.')===0) ? 'sheetai.test.'+k.slice(8) : k }
     function b64(buf){ var b=new Uint8Array(buf), s=''; for(var i=0;i<b.length;i++) s+=String.fromCharCode(b[i]); return btoa(s) }
     function unb64(str){ var bin=atob(str), a=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return a }
     function deriveKey(pass, salt, iter){
@@ -4030,11 +4034,11 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     function storeEncrypted(name, txt){
       var K=window.__cryptKey||key;
       if(!K){
-        var hasMeta=false; try{ hasMeta=!!origGet.call(localStorage, META) }catch(e){}
+        var hasMeta=false; try{ hasMeta=!!origGet.call(localStorage, mapKey(META)) }catch(e){}
         if(hasMeta){ window.__cryptErr='locked'; return }
-        origSet.call(localStorage, name, txt); window.__cryptErr=null; return;
+        origSet.call(localStorage, mapKey(name), txt); window.__cryptErr=null; return;
       }
-      encryptStr(K, txt).then(function(packed){ origSet.call(localStorage, name, packed) })
+      encryptStr(K, txt).then(function(packed){ origSet.call(localStorage, mapKey(name), packed) })
         .catch(function(e){ window.__cryptErr=String((e&&e.message)||e) });
     }
     /* ---- hooks ---- */
@@ -4042,9 +4046,9 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       if(isProt(k)){
         if(mem[k]!==undefined) return mem[k];
         if(locked) return '';
-        return origGet.call(this,k);
+        return origGet.call(this, mapKey(k));
       }
-      return origGet.call(this,k);
+      return origGet.call(this, mapKey(k));
     };
     proto.setItem=function(k,v){
       if(isProt(k)){
@@ -4053,13 +4057,13 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
         storeEncrypted(k, String(v));
         return;
       }
-      return origSet.call(this,k,v);
+      return origSet.call(this, mapKey(k), v);
     };
     if(enc) locked=true;
     try{ sessionStorage.removeItem('sheetai.handoff') }catch(e){}
     /* لو القفل مفعّل، أي قيمة سايبة على الجهاز كنص عادي بتتشال */
-    if(enc){ PROT.forEach(function(k){ var v=null; try{ v=origGet.call(localStorage,k) }catch(e){}
-      if(v && v.indexOf('enc1:')!==0){ try{ origRemove.call(localStorage,k) }catch(e){} } }) }
+    if(enc){ PROT.forEach(function(k){ var v=null; try{ v=origGet.call(localStorage,mapKey(k)) }catch(e){}
+      if(v && v.indexOf('enc1:')!==0){ try{ origRemove.call(localStorage,mapKey(k)) }catch(e){} } }) }
     function colName(i){ var s2='', n=i+1; while(n>0){ var m=(n-1)%26; s2=String.fromCharCode(65+m)+s2; n=(n-m-1)/26 } return s2 }
     function applyPayload(payload){
       if(!payload||!payload.wb) return 0;
@@ -4100,7 +4104,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
           return decryptStr(k, enc.check).then(function(ok){
             if(ok!=='ok') throw new Error('bad');
             var jobs=PROT.map(function(name){
-              var packed=origGet.call(localStorage, name);
+              var packed=origGet.call(localStorage, mapKey(name));
               if(!packed || packed.indexOf('enc1:')!==0) return Promise.resolve({name:name, txt:packed});
               return decryptStr(k, packed).then(function(t){ return {name:name, txt:t} })
                 .catch(function(){ window.__cryptBad=(window.__cryptBad||[]).concat([name]); return {name:name, txt:null} });
@@ -4138,16 +4142,16 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     function liveWb(){
       try{ return JSON.stringify({sheets:(A.wb.sheets||[]).map(function(sh){ return {name:sh.name, data:sh.data||[]} })}) }catch(e){ return null }
     }
-    function isEncOn(){ try{ return !!origGet.call(localStorage, META) }catch(e){ return false } }
+    function isEncOn(){ try{ return !!origGet.call(localStorage, mapKey(META)) }catch(e){ return false } }
     function sweep(k){
       if(!isEncOn()) return Promise.resolve();
       k=k||window.__cryptKey||key;
       var lw=liveWb(); if(lw) mem['sheetai.wb']=lw;
       var jobs=PROT.map(function(name){
-        var cur=origGet.call(localStorage, name);
+        var cur=origGet.call(localStorage, mapKey(name));
         if(cur==null||cur===''||cur.indexOf('enc1:')===0) return Promise.resolve();
         var txt=(mem[name]!==undefined)?mem[name]:cur;
-        return encryptStr(k, txt).then(function(packed){ origSet.call(localStorage, name, packed) });
+        return encryptStr(k, txt).then(function(packed){ origSet.call(localStorage, mapKey(name), packed) });
       });
       return Promise.all(jobs);
     }
@@ -4163,7 +4167,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
         var meta={v:1, salt:b64(salt), iter:iter, check:check};
         key=k; window.__cryptKey=k; locked=false;
         await sweep(k);
-        origSet.call(localStorage, META, JSON.stringify(meta));
+        origSet.call(localStorage, mapKey(META), JSON.stringify(meta));
         var bx=document.getElementById('saCryBox'); if(bx) bx.remove();
         toast('التشفير اتفعّل — بياناتك على الجهاز بقت مشفّرة');
       }catch(e){
@@ -4188,17 +4192,17 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
         });
       }).then(function(out){
         /* القفل يتشال الأول، وبعدها القيم ترجع نص عادي — من غير ما الدورة التلقائية تعيد تشفيرها */
-        origRemove.call(localStorage, META);
+        origRemove.call(localStorage, mapKey(META));
         key=null; window.__cryptKey=null; locked=false; enc=null;
         PROT.forEach(function(name){
-          if(out[name]!=null){ mem[name]=out[name]; origSet.call(localStorage, name, out[name]) }
+          if(out[name]!=null){ mem[name]=out[name]; origSet.call(localStorage, mapKey(name), out[name]) }
         });
         var bx=document.getElementById('saCryBox'); if(bx) bx.remove();
         toast('اتشال التشفير — بياناتك بقت نص عادي على الجهاز');
       }).catch(function(){ if(e1) e1.textContent='كلمة السر غلط' });
     }
     function settings(){
-      enc=JSON.parse(origGet.call(localStorage, META)||'null');
+      enc=JSON.parse(origGet.call(localStorage, mapKey(META))||'null');
       var old=document.getElementById('saCryBox'); if(old) old.remove();
       var w=document.createElement('div'); w.id='saCryBox';
       w.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999995;display:flex;align-items:center;justify-content:center;padding:16px';
@@ -4248,7 +4252,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     /* مسار الـ handoff اتشال: كل فتح بيسأل على كلمة السر */
     setInterval(function(){ var K=window.__cryptKey||key; if(K && !locked && isEncOn()) sweep(K) }, 5000);
     if(locked) setTimeout(lockScreen, 500);
-    window.__crypt={test:async function(){ try{ var p=await encryptStr(window.__cryptKey||key,'x'); return {ok:true,head:p.slice(0,12)} }catch(e){ return {err:String((e&&e.message)||e)} } }, settings:settings, locked:function(){return locked}, state:function(){return {key:!!key, locked:locked}}, has:function(){return !!JSON.parse(origGet.call(localStorage,META)||'null')}};
+    window.__crypt={test:async function(){ try{ var p=await encryptStr(window.__cryptKey||key,'x'); return {ok:true,head:p.slice(0,12)} }catch(e){ return {err:String((e&&e.message)||e)} } }, settings:settings, locked:function(){return locked}, state:function(){return {key:!!key, locked:locked}}, has:function(){return !!JSON.parse(origGet.call(localStorage,mapKey(META))||'null')}};
   }
   boot();
 })();
