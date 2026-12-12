@@ -4563,7 +4563,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
         tb.innerHTML=''; tb.textContent='باركود';
         tb.title='توليد باركود في خلية أو قراءة باركود بالكاميرا';
         tb.onclick=open;
-        anchor.parentElement.insertBefore(tb, anchor);
+        anchor.parentElement.appendChild(tb);
       }
       var tools=document.getElementById('qTools');
       if(tools && !document.getElementById('qBc')){
@@ -4759,7 +4759,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
         tb.id='qIns'; tb.type='button'; tb.innerHTML=''; tb.textContent='إدراج';
         tb.title='موقع / توقيع / رسم في خلية';
         tb.onclick=open;
-        anchor.parentElement.insertBefore(tb, anchor.nextSibling);
+        var bc=document.getElementById('qBc2');
+        if(bc && bc.parentElement) bc.parentElement.insertBefore(tb, bc.nextSibling); else anchor.parentElement.appendChild(tb);
       }
       var menu=document.querySelector('.top .menu');
       if(menu && !document.getElementById('mIns')){
@@ -5254,7 +5255,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       var el=document.getElementById('saCollabChip');
       if(!el){
         el=document.createElement('div'); el.id='saCollabChip';
-        el.style.cssText='position:fixed;top:64px;inset-inline-end:16px;z-index:9998;background:#eef3f1;color:#0b3f34;border:1px solid #cfd6d3;border-radius:999px;padding:6px 12px;font:12.5px system-ui;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.06)';
+        el.style.cssText='position:fixed;top:56px;inset-inline-end:24px;z-index:9998;background:#eef3f1;color:#0b3f34;border:1px solid #cfd6d3;border-radius:999px;padding:6px 12px;font:12.5px system-ui;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.06)';
         el.title='تعاون بين تابات نفس الجهاز — دوس للتشغيل/الإيقاف';
         el.onclick=function(){ on=!on; paint() };
         document.body.appendChild(el);
@@ -5265,6 +5266,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
         var ar=(document.documentElement.dir!=='ltr');
         var txt = on ? (n>0 ? (ar? 'تعاون: '+n+' تاب متصل':'Collab: '+n+' tab(s) live') : (ar? 'تعاون: مستني تاب تاني':'Collab: waiting for another tab')) : (ar? 'التعاون مقفول':'Collab off');
         el.textContent=(on?'● ':'○ ')+txt;
+        el.style.display = (n>0) ? 'block' : 'none';
         el.style.opacity=on?'1':'.6';
       }
       return el;
