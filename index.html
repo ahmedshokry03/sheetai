@@ -1,6 +1,44 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head><script id="v18-early">
+<head><script id="v26-early">
+/* v26: أرقام لاتينية في كل مكان (الشيت والتواريخ) — لازم يتحقن قبل bundle التطبيق */
+(function(){
+  try{
+    function latn(locale){
+      if(locale==null) return locale;
+      var l=String(locale);
+      if(!/^ar\b/i.test(l) && !/^ar-/i.test(l)) return locale;
+      return l.replace(/-u-nu-[a-z]+/i,'') + '-u-nu-latn';
+    }
+    var NF=Intl.NumberFormat;
+    function Patched(locales, opts){
+      return new NF(latn(locales), opts);
+    }
+    Patched.prototype=NF.prototype;
+    Patched.supportedLocalesOf=NF.supportedLocalesOf;
+    Patched.__orig=NF;
+    Intl.NumberFormat=Patched;
+
+    var nls=Number.prototype.toLocaleString;
+    Number.prototype.toLocaleString=function(l,o){ return nls.call(this, latn(l), o) };
+
+    var dts=Date.prototype.toLocaleString, dtd=Date.prototype.toLocaleDateString, dtt=Date.prototype.toLocaleTimeString;
+    Date.prototype.toLocaleString=function(l,o){ return dts.call(this, latn(l), o) };
+    Date.prototype.toLocaleDateString=function(l,o){ return dtd.call(this, latn(l), o) };
+    Date.prototype.toLocaleTimeString=function(l,o){ return dtt.call(this, latn(l), o) };
+
+    var DTF=Intl.DateTimeFormat;
+    function DPatched(locales, opts){ return new DTF(latn(locales), opts) }
+    DPatched.prototype=DTF.prototype;
+    DPatched.supportedLocalesOf=DTF.supportedLocalesOf;
+    Intl.DateTimeFormat=DPatched;
+
+    window.__latn={ latn:latn };
+  }catch(e){ console.error('v26',e) }
+})();
+
+</script>
+<script id="v18-early">
 /* v18: تشفير بيانات الجدول على الجهاز (AES-GCM + PBKDF2، اختياري، off افتراضيًا) */
 (function(){
   var tries=0;
@@ -5321,6 +5359,39 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     setTimeout(chip, 1500);
   }
   boot();
+})();
+
+</script>
+<script id="v27-js">
+/* v27: تلميع بصري بسيط — مسافات الشات، شكل رسايل الأوامر القصيرة، عرض الرسايل */
+(function(){
+  function css(){
+    if(document.getElementById('sa-polish')) return;
+    var st=document.createElement('style'); st.id='sa-polish';
+    st.textContent=[
+      /* مساحة تنفّس بين كارت الشيت وأول رسالة في الشات */
+      '#log{padding-block-start:14px;padding-block-end:18px}',
+      '#log .m{max-width:min(92%,620px)}',
+      '#log .m:first-child{margin-block-start:6px}',
+      /* رسالة قصيرة (كلمة واحدة زي «استرجاع») تبقى شيب صغير مش بلوك أخضر كبير */
+      '#log .m.sa-chip{background:transparent;color:var(--p);border:1.5px solid var(--p);border-radius:999px;padding:4px 12px;font-weight:600}',
+      '#log .m.sa-chip:hover{background:var(--p);color:#fff}',
+      /* آخر صف في الشيت ما يتقطعش نصه */
+      '.jss_spreadsheet{padding-block-end:2px}',
+      '@media (max-width:430px){ #log .m{max-width:97%} }'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+  function polish(){
+    css();
+    document.querySelectorAll('#log .m').forEach(function(m){
+      var t=(m.textContent||'').trim();
+      if(t && t.length<=14 && !m.querySelector('button,a,img,div')) m.classList.add('sa-chip');
+      else m.classList.remove('sa-chip');
+    });
+  }
+  setInterval(polish, 900);
+  setTimeout(polish, 1200);
 })();
 
 </script>
