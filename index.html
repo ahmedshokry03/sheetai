@@ -2461,6 +2461,17 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       var landscape=mc>5;
       var fs = mc<=3?12 : mc<=5?10.5 : mc<=8?9 : 8;
       var rows=Math.min(lr,400);
+      // proportional widths from content length
+      var lens=[],tot=0;
+      for(var ci=0;ci<mc;ci++){
+        var mx=4;
+        for(var ri=0;ri<Math.min(lr,80);ri++){ var L=String(val(ri,ci)).length; if(L>mx) mx=L }
+        var w=Math.min(38,Math.max(8,mx));
+        lens.push(w); tot+=w;
+      }
+      var colgroup='<colgroup>';
+      for(var ci2=0;ci2<mc;ci2++){ colgroup+='<col style="width:'+((lens[ci2]/tot*100).toFixed(1))+'%">' }
+      colgroup+='</colgroup>';
       var head='';
       for(var c=0;c<mc;c++) head+='<th>'+esc(val(0,c)||'')+'</th>';
       var body='';
@@ -2490,7 +2501,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       'td{unicode-bidi:plaintext}'+
       '</style></head><body>'+
       '<header><h1>'+esc(name)+'</h1><div class="d">'+esc(date)+' · '+rows+' صف × '+mc+' عمود</div></header>'+
-      '<table><thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table>'+
+      '<table>'+colgroup+'<thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table>'+
       '</body></html>';
     }
 
