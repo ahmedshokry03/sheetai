@@ -3844,6 +3844,16 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       inp.addEventListener('keydown', function(e){ if(e.key==='Enter') attempt() });
       setTimeout(function(){ try{ inp.focus() }catch(e){} }, 250);
     }
+    /* أي مفتاح لسه مش مشفّر بيتشفّر تلقائيًا */
+    function sweep(k){
+      var jobs=PROT.map(function(name){
+        var cur=origGet.call(localStorage, name);
+        if(cur==null||cur===''||cur.indexOf('enc1:')===0) return Promise.resolve();
+        var txt=(mem[name]!==undefined)?mem[name]:cur;
+        return encryptStr(k, txt).then(function(packed){ origSet.call(localStorage, name, packed) });
+      });
+      return Promise.all(jobs);
+    }
     function enable(){
       var p1=document.getElementById('saCry1').value, p2=document.getElementById('saCry2').value;
       var e1=document.getElementById('saCryMsg');
@@ -3862,7 +3872,9 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
           });
           return Promise.all(jobs).then(function(){
             key=k; locked=false;
-            document.getElementById('saCryBox').remove();
+            return sweep(k);
+          }).then(function(){
+            var bx=document.getElementById('saCryBox'); if(bx) bx.remove();
             toast('التشفير اتفعّل — بياناتك على الجهاز بقت مشفّرة');
           });
         });
@@ -3936,6 +3948,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       }
     }
     setInterval(addButtons, 900);
+    setInterval(function(){ if(key && !locked) sweep(key) }, 6000);
     if(locked) setTimeout(lockScreen, 500);
     window.__crypt={settings:settings, locked:function(){return locked}, has:function(){return !!JSON.parse(origGet.call(localStorage,META)||'null')}};
   }
