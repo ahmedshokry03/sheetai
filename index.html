@@ -122,7 +122,12 @@
           var payload={};
           list.forEach(function(it){ if(it.txt!=null) payload[it.name]=it.txt });
           window.__cryptKey=kk; key=kk; locked=false;
-          var n=applyPayload(payload);
+          var n=0;
+          try{
+            var sn=(payload.snaps?JSON.parse(payload.snaps):null);
+            if(sn && sn.length){ var last=sn[sn.length-1]; if(last && last.sheets) n=applyPayload({wb:JSON.stringify({sheets:last.sheets})}) }
+          }catch(e){}
+          if(!n) n=applyPayload(payload);
           var sc=document.getElementById('saCryptScr'); if(sc) sc.remove();
           toast('اتفتح — '+n+' خانة');
           try{ sessionStorage.setItem('sheetai.handoff', JSON.stringify(payload)) }catch(e){}
@@ -4097,7 +4102,12 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
           var payload={};
           list.forEach(function(it){ if(it.txt!=null) payload[it.name]=it.txt });
           window.__cryptKey=kk; key=kk; locked=false;
-          var n=applyPayload(payload);
+          var n=0;
+          try{
+            var sn=(payload.snaps?JSON.parse(payload.snaps):null);
+            if(sn && sn.length){ var last=sn[sn.length-1]; if(last && last.sheets) n=applyPayload({wb:JSON.stringify({sheets:last.sheets})}) }
+          }catch(e){}
+          if(!n) n=applyPayload(payload);
           var sc=document.getElementById('saCryptScr'); if(sc) sc.remove();
           toast('اتفتح — '+n+' خانة');
           try{ sessionStorage.setItem('sheetai.handoff', JSON.stringify(payload)) }catch(e){}
