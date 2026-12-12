@@ -1828,6 +1828,29 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   function head(t) { var d = document.createElement('div'); d.className = 'mhead'; d.textContent = t; return d; }
   function sep() { var d = document.createElement('div'); d.className = 'msep'; return d; }
 
+  /* ---- export: remember the file language so the second export is one tap ---- */
+  function watchFileLang() {
+    var KEY = 'sa.exportLang';
+    var obs = new MutationObserver(function () {
+      var pop = document.querySelector('.filelang-pop');
+      if (!pop || pop.dataset.v3) return;
+      pop.dataset.v3 = '1';
+      var saved = null;
+      try { saved = localStorage.getItem(KEY); } catch (e) {}
+      var opts = $$('.flp-o', pop);
+      if (saved) {
+        var hit = opts.filter(function (o) { return o.textContent.trim().replace('✓', '').trim() === saved || o.dataset.l === saved; })[0];
+        if (hit) { hit.click(); return; }
+      }
+      opts.forEach(function (o) {
+        o.addEventListener('click', function () {
+          try { localStorage.setItem(KEY, o.textContent.trim().replace('✓', '').trim()); } catch (e) {}
+        });
+      });
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+
   function build() {
     var top = $('.top'), pinned = $('.grp.pinned'), menu = $('.top .menu');
     if (!top || !menu || top.dataset.v3) return;
@@ -1919,7 +1942,172 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(build, 60); });
   else setTimeout(build, 60);
-  window.addEventListener('load', function () { setTimeout(build, 60); });
+  window.addEventListener('load', function () { setTimeout(build, 60); setTimeout(watchFileLang, 120); });
+})();
+
+</script>
+<script id="v4-js">
+/* v4: عمود بالذكاء الاصطناعي + قوالب جاهزة */
+(function(){
+  var A=window.__app; if(!A) return;
+  var ar=true;
+  function $(s,r){return (r||document).querySelector(s)}
+  function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
+  function letter(i){var s='';i=i+1;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s}
+  function colIdx(l){var s=0;l=l.toUpperCase();for(var i=0;i<l.length;i++)s=s*26+(l.charCodeAt(i)-64);return s-1}
+  function sheet(){try{return A.wb.sheets[A.wb.active]}catch(e){return null}}
+  function lastRow(){var sh=sheet();if(!sh)return 1;var n=0;for(var r=0;r<sh.data.length;r++){var row=sh.data[r]||[];for(var c=0;c<row.length;c++){if(row[c]!==''&&row[c]!=null)n=r+1}}return Math.max(n,1)}
+  function headers(){var sh=sheet();if(!sh)return [];var h=(sh.data[0]||[]);var out=[];var lr=lastRow();var maxc=0;for(var r=0;r<lr;r++){maxc=Math.max(maxc,(sh.data[r]||[]).length)}
+    for(var c=0;c<maxc;c++){var t=String(h[c]==null?'':h[c]).trim();out.push({i:c,letter:letter(c),label:(t||('عمود '+letter(c)))})}
+    return out}
+
+  /* ---------- styles ---------- */
+  var st=el('style');st.textContent=`
+  .aiw{position:fixed;inset:auto 0 0 0;z-index:9998;background:var(--card,#fff);border-top:1px solid var(--line,#e3e3e3);box-shadow:0 -8px 30px rgba(0,0,0,.14);padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:none;max-height:82dvh;overflow:auto}
+  .aiw.on{display:block}
+  .aiw h4{margin:0 0 10px;font-size:15px;font-weight:800;color:var(--ink,#111)}
+  .aiw .row{display:flex;gap:8px;align-items:center;margin-bottom:9px;flex-wrap:wrap}
+  .aiw label{font-size:12.5px;color:var(--ink2,#555);font-weight:700}
+  .aiw select,.aiw textarea,.aiw input{font-family:inherit;font-size:14px;border:1px solid var(--line,#d8d8d8);border-radius:9px;padding:9px 10px;background:var(--bg,#fff);color:var(--ink,#111);width:100%}
+  .aiw textarea{min-height:64px;resize:vertical;line-height:1.5}
+  .aiw .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .aiw .seg button{flex:1 1 auto;font-family:inherit;font-size:12.5px;font-weight:700;padding:8px 10px;border-radius:99px;border:1px solid var(--line,#d8d8d8);background:transparent;color:var(--ink2,#555)}
+  .aiw .seg button.on{background:var(--accent,#0b6b57);border-color:var(--accent,#0b6b57);color:#fff}
+  .aiw .go{width:100%;font-family:inherit;font-size:15px;font-weight:800;padding:12px;border-radius:11px;border:0;background:var(--accent,#0b6b57);color:#fff;margin-top:4px}
+  .aiw .go[disabled]{opacity:.55}
+  .aiw .x{position:absolute;top:10px;left:10px;border:0;background:transparent;font-size:20px;line-height:1;color:var(--ink2,#666);cursor:pointer}
+  .aiw .prog{height:7px;border-radius:99px;background:rgba(0,0,0,.08);overflow:hidden;margin:10px 0 6px;display:none}
+  .aiw .prog.on{display:block}
+  .aiw .prog i{display:block;height:100%;width:0;background:var(--accent,#0b6b57);transition:width .18s}
+  .aiw .stat{font-size:12px;color:var(--ink2,#666);min-height:16px}
+  .aiw .hint{font-size:11.5px;color:var(--ink2,#777);line-height:1.6;margin:2px 0 8px}
+  .aiw .stop{display:none;width:100%;font-family:inherit;font-size:13px;font-weight:700;padding:10px;border-radius:11px;border:1px solid var(--line,#d8d8d8);background:transparent;color:var(--ink2,#666);margin-top:8px}
+  .aiw .stop.on{display:block}
+  .aiw .tpl{display:flex;gap:8px;flex-wrap:wrap}
+  .aiw .tpl button{flex:1 1 46%;font-family:inherit;font-size:12.5px;font-weight:700;padding:11px 8px;border-radius:11px;border:1px solid var(--line,#d8d8d8);background:transparent;color:var(--ink,#111);text-align:center}
+  .aiw .sec{font-size:12px;font-weight:800;color:var(--ink2,#666);margin:14px 0 7px}
+  #aiColBtn{display:inline-flex;align-items:center;gap:5px}
+  `;document.head.appendChild(st);
+
+  /* ---------- panel ---------- */
+  var w=el('div','aiw');w.id='aiPanel';
+  w.innerHTML=`
+    <button class="x" id="aiClose" aria-label="قفل">✕</button>
+    <h4>املا عمود بالكامل</h4>
+    <div class="row"><label for="aiCol">العمود</label><select id="aiCol"></select></div>
+    <div class="row"><label for="aiInstr">الأمر (يتنفذ على كل صف)</label></div>
+    <textarea id="aiInstr" placeholder="مثال: صنّف البند حسب النوع&#10;أو معادلة: =C2*1.14"></textarea>
+    <div class="hint">اكتب الأمر مرة واحدة. «صف صف» بيسأل الذكاء الاصطناعي عن كل صف لوحده، و«معادلة» بيملا العمود على طول من غير إنترنت.</div>
+    <div class="seg" id="aiMode">
+      <button data-m="row" class="on">صف صف (ذكاء اصطناعي)</button>
+      <button data-m="formula">معادلة سريعة</button>
+    </div>
+    <div class="prog" id="aiProg"><i></i></div>
+    <div class="stat" id="aiStat"></div>
+    <button class="go" id="aiGo">املا العمود</button>
+    <button class="stop" id="aiStop">وقف</button>
+    <div class="sec">قوالب جاهزة</div>
+    <div class="tpl">
+      <button data-t="exp">مصاريف البيت الشهرية</button>
+      <button data-t="farm">سجل المزرعة</button>
+      <button data-t="att">حضور العمال</button>
+    </div>`;
+  document.body.appendChild(w);
+
+  var mode='row', busy=false, stop=false;
+  $('#aiClose',w).onclick=function(){if(!busy)w.classList.remove('on')};
+  Array.prototype.forEach.call(w.querySelectorAll('#aiMode button'),function(b){
+    b.onclick=function(){mode=b.dataset.m;Array.prototype.forEach.call(w.querySelectorAll('#aiMode button'),function(x){x.classList.toggle('on',x===b)});
+      var ins=$('#aiInstr',w); ins.placeholder = mode==='formula' ? 'مثال: =C2*1.14 أو =CONCAT(A2," - ",B2)' : 'مثال: صنّف البند حسب النوع';
+    };
+  });
+
+  function fillCols(){
+    var s=$('#aiCol',w), hs=headers(), cur=s.value;
+    s.innerHTML=hs.map(function(h){return '<option value="'+h.letter+'">'+h.letter+' — '+h.label+'</option>'}).join('');
+    if(cur)s.value=cur;
+  }
+  function open(){fillCols();w.classList.add('on');setTimeout(function(){$('#aiInstr',w).focus()},60)}
+
+  function prog(i,n,txt){var p=$('#aiProg',w);p.classList.add('on');$('i',p).style.width=Math.round(i/n*100)+'%';$('#aiStat',w).textContent=txt}
+
+  async function runFill(){
+    if(busy)return;
+    var col=$('#aiCol',w).value, instr=$('#aiInstr',w).value.trim();
+    if(!col){$('#aiStat',w).textContent='اختار عمود الأول.';return}
+    if(!instr){$('#aiStat',w).textContent='اكتب الأمر الأول.';return}
+    var lr=lastRow(); var first=2, last=lr;
+    if(last<first){$('#aiStat',w).textContent='مفيش صفوف بيانات تحت العناوين.';return}
+    busy=true;stop=false;
+    var go=$('#aiGo',w), sp=$('#aiStop',w); go.disabled=true; sp.classList.add('on');
+    try{
+      if(mode==='formula'){
+        prog(1,1,'بملا العمود '+col+'…');
+        A.runToolAction({type:'fill_column',column:col,formula:instr},'املا العمود '+col);
+        prog(1,1,'تم: مليت العمود '+col+' من صف '+first+' لـ '+last+'.');
+      } else {
+        var n=last-first+1, ok=0, fail=0;
+        for(var r=first;r<=last;r++){
+          if(stop){$('#aiStat',w).textContent='وقفت. اتملأ '+ok+' من '+n+' صف.';break}
+          prog(r-first,n,'صف '+r+' من '+last+'…');
+          try{
+            await A.runCommand('الصف رقم '+r+' بس: '+instr+' — الناتج يتحط في الخلية '+col+r+' فقط. متلمسش أي خلية تانية.');
+            ok++;
+          }catch(e){fail++}
+        }
+        prog(n,n,'خلصت: '+ok+' صف'+(fail?(' · '+fail+' فشل'):'')+'. لو النتيجة غلط دوس تراجع.');
+      }
+    }catch(e){$('#aiStat',w).textContent='حصل خطأ: '+(e&&e.message?e.message:'مش معروف')}
+    busy=false;go.disabled=false;sp.classList.remove('on');
+  }
+  $('#aiGo',w).onclick=runFill;
+  $('#aiStop',w).onclick=function(){stop=true;$('#aiStat',w).textContent='بوقف…'};
+
+  /* ---------- templates ---------- */
+  var TPL={
+    exp:{label:'مصاريف البيت الشهرية',cells:{A1:'التاريخ',B1:'البند',C1:'المبلغ (ج.م)',D1:'ملاحظات',
+      A2:'2026-12-01',B2:'إيجار',C2:'4500',D2:'شهري',
+      A3:'2026-12-03',B3:'كهربا',C3:'320',D3:'',
+      A4:'2026-12-05',B4:'سوبر ماركت',C4:'1850',D4:'أسبوعي'}},
+    farm:{label:'سجل المزرعة',cells:{A1:'التاريخ',B1:'العملية',C1:'ملاحظات',
+      A2:'2026-12-01',B2:'ري',C2:'ساعتين',
+      A3:'2026-12-02',B3:'تسميد',C3:'سماد يوريا 25 كجم',
+      A4:'2026-12-04',B4:'رش',C4:'مبيد حشري'}},
+    att:{label:'حضور العمال',cells:{A1:'الاسم',B1:'اليوم',C1:'حضور',D1:'ملاحظة',
+      A2:'محمد',B2:'2026-12-01',C2:'حاضر',D2:'',
+      A3:'أحمد',B3:'2026-12-01',C3:'غايب',D3:'إذن',
+      A4:'سيد',B4:'2026-12-01',C4:'حاضر',D4:'متأخر ساعة'}}
+  };
+  function applyTpl(k){
+    var t=TPL[k]; if(!t)return;
+    if(lastRow()>1 && !confirm('الشيت فيه بيانات. أستبدلها بالقالب «'+t.label+'»؟'))return;
+    try{
+      A.runToolAction({type:'set_cells',cells:t.cells},'قالب: '+t.label);
+      w.classList.remove('on');
+      try{document.querySelector('#sheet')&&document.querySelector('#sheet').scrollIntoView({block:'nearest'})}catch(e){}
+    }catch(e){$('#aiStat',w).textContent='مش قدرت أطبّق القالب: '+(e&&e.message?e.message:e)}
+  }
+  Array.prototype.forEach.call(w.querySelectorAll('.tpl button'),function(b){b.onclick=function(){applyTpl(b.dataset.t)}});
+
+  /* ---------- entry points ---------- */
+  var bar=document.getElementById('mobbar');
+  if(bar){
+    var b=el('button','ibtn', '<span aria-hidden="true">✨</span>');
+    b.id='aiColBtn'; b.title='املا عمود'; b.type='button'; b.onclick=open;
+    bar.insertBefore(b, bar.children[1]||null);
+  }
+  var menu=document.querySelector('.top .menu');
+  if(menu){
+    var m=el('button','lb'); m.type='button'; m.textContent='✨ املا عمود بالذكاء الاصطناعي'; m.onclick=function(e){e.preventDefault();e.stopPropagation();menu.classList.remove('on');open()};
+    var sec=el('div','sec');sec.textContent='شغل سريع';sec.style.cssText='font-size:11.5px;font-weight:800;color:var(--ink2,#666);padding:8px 12px 2px';
+    menu.appendChild(sec);menu.appendChild(m);
+    Object.keys(TPL).forEach(function(k){
+      var q=el('button','lb');q.type='button';q.textContent='📋 '+TPL[k].label;
+      q.onclick=function(e){e.preventDefault();e.stopPropagation();menu.classList.remove('on');applyTpl(k)};
+      menu.appendChild(q);
+    });
+  }
+  window.__ai={open:open,fill:runFill,tpl:applyTpl,get busy(){return busy}};
 })();
 
 </script>
