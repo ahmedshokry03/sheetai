@@ -3854,31 +3854,25 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       });
       return Promise.all(jobs);
     }
-    function enable(){
-      var p1=document.getElementById('saCry1').value, p2=document.getElementById('saCry2').value;
+    async function enable(){
       var e1=document.getElementById('saCryMsg');
-      if(p1.length<6){ e1.textContent='٦ حروف أو أرقام على الأقل'; return }
-      if(p1!==p2){ e1.textContent='الكلمتين مش زي بعض'; return }
-      var salt=crypto.getRandomValues(new Uint8Array(16)), iter=210000;
-      deriveKey(p1, salt, iter).then(function(k){
-        return encryptStr(k,'ok').then(function(check){
-          var meta={v:1, salt:b64(salt), iter:iter, check:check};
-          origSet.call(localStorage, META, JSON.stringify(meta));
-          /* تشفير الموجود حاليًا */
-          var jobs=PROT.map(function(name){
-            var txt=mem[name]!==undefined?mem[name]:origGet.call(localStorage,name);
-            if(txt==null||txt==='') return Promise.resolve();
-            return encryptStr(k, txt).then(function(packed){ origSet.call(localStorage, name, packed) });
-          });
-          return Promise.all(jobs).then(function(){
-            key=k; locked=false;
-            return sweep(k);
-          }).then(function(){
-            var bx=document.getElementById('saCryBox'); if(bx) bx.remove();
-            toast('التشفير اتفعّل — بياناتك على الجهاز بقت مشفّرة');
-          });
-        });
-      }).catch(function(e){ e1.textContent='حصلت مشكلة، جرب تاني' });
+      try{
+        var p1=document.getElementById('saCry1').value, p2=document.getElementById('saCry2').value;
+        if(p1.length<6){ e1.textContent='٦ حروف أو أرقام على الأقل'; return }
+        if(p1!==p2){ e1.textContent='الكلمتين مش زي بعض'; return }
+        var salt=crypto.getRandomValues(new Uint8Array(16)), iter=210000;
+        var k=await deriveKey(p1, salt, iter);
+        var check=await encryptStr(k,'ok');
+        var meta={v:1, salt:b64(salt), iter:iter, check:check};
+        key=k; locked=false;
+        await sweep(k);
+        origSet.call(localStorage, META, JSON.stringify(meta));
+        var bx=document.getElementById('saCryBox'); if(bx) bx.remove();
+        toast('التشفير اتفعّل — بياناتك على الجهاز بقت مشفّرة');
+      }catch(e){
+        key=null;
+        if(e1) e1.textContent='حصلت مشكلة: '+String(e&&e.message||e).slice(0,60);
+      }
     }
     function disable(){
       var p=document.getElementById('saCry1').value;
@@ -3950,7 +3944,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     setInterval(addButtons, 900);
     setInterval(function(){ if(key && !locked) sweep(key) }, 6000);
     if(locked) setTimeout(lockScreen, 500);
-    window.__crypt={settings:settings, locked:function(){return locked}, has:function(){return !!JSON.parse(origGet.call(localStorage,META)||'null')}};
+    window.__crypt={settings:settings, locked:function(){return locked}, state:function(){return {key:!!key, locked:locked}}, has:function(){return !!JSON.parse(origGet.call(localStorage,META)||'null')}};
   }
   boot();
 })();
