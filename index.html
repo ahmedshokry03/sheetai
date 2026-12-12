@@ -4870,5 +4870,253 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 })();
 
 </script>
+<script id="v23-js">
+/* v23: تعريب/تغريب كامل للواجهة + اتجاه الصفحة حسب اللغة */
+(function(){
+  var D={
+    "شيت AI":"Sheet AI",
+    "محلي وخاص":"Local & private",
+    "ع":"AR",
+    "ع+A":"AR+EN",
+    "ملف":"File",
+    "فتح ملف":"Open file",
+    "حفظ إكسل":"Save xlsx",
+    "عرض":"View",
+    "تحرير":"Edit",
+    "تراجع":"Undo",
+    "إعادة":"Redo",
+    "بحث":"Find",
+    "فلتر":"Filter",
+    "شغل":"Work",
+    "مهمة":"Task",
+    "أدوات":"Tools",
+    "قوالب":"Templates",
+    "لوحة":"Deck",
+    "إدخال":"Insert",
+    "ابدأ":"Home",
+    "مساعدة":"Help",
+    "المظهر واللغة":"Appearance & language",
+    "وضع داكن / فاتح":"Dark / light mode",
+    "الإعدادات":"Settings",
+    "عربي":"Arabic",
+    "ع + E":"AR + E",
+    "📄 حفظ Word (.docx)":"📄 Save Word (.docx)",
+    "🕘 سجل النسخ والاسترجاع":"🕘 Version history & restore",
+    "🔒 حماية بكلمة سر":"🔒 Password protection",
+    "🔒 اقفل دلوقتي":"🔒 Lock now",
+    "استرجاع":"Restore",
+    "مش عاجبك؟ دوس تراجع.":"Not happy? Tap Undo.",
+    "رتب حسب المبيعات تنازلي":"Sort by sales, descending",
+    "امسح المكرر":"Remove duplicates",
+    "نضف المسافات":"Clean spaces",
+    "اعمل لوحة معلومات":"Make a dashboard",
+    "اقترح رسم":"Suggest a chart",
+    "اعرض ملخص":"Show a summary",
+    "ابحث عن":"Search for",
+    "اعمل قالب مبيعات":"Make a sales template",
+    "اعمل قالب مصروفات":"Make an expenses template",
+    "؟":"?",
+    "جرّب:":"Try:",
+    "اعمل جدول مصاريف الشهر":"Make this month's expenses table",
+    "جدول مخزون":"Inventory table",
+    "ترتيب + لوحة":"Sort + dashboard",
+    "تنظيف البيانات":"Clean the data",
+    "تعمل لوحدها":"Run on its own",
+    "أراجع كل خطوة":"Review every step",
+    "و":"and",
+    "عربي + English":"Arabic + English",
+    "تلقائي (حسب الجهاز)":"Automatic (follow device)",
+    "فاتح":"Light",
+    "داكن":"Dark",
+    "تفعيل الذكاء الاصطناعي السحابي (الصوت + فهم أي أمر + قراءة التقارير).":"Enable cloud AI (voice + understanding any command + reading reports).",
+    "تحذير:":"Warning:",
+    "Google Gemini (مجاني)":"Google Gemini (free)",
+    "Groq (مجاني)":"Groq (free)",
+    "موديل احتياطي (يشتغل لما الأساسي يخلص حصته)":"Backup model (used when the main one runs out of quota)",
+    "اختبار المفاتيح":"Test keys",
+    "حفظ":"Save",
+    "إغلاق":"Close",
+    "لغة الملخص":"Summary language",
+    "تلقائي":"Automatic",
+    "املا عمود بالكامل":"Fill a whole column",
+    "العمود":"Column",
+    "الأمر (يتنفذ على كل صف)":"Command (runs on every row)",
+    "معادلة سريعة (على تليفونك)":"Quick formula (on your phone)",
+    "ذكاء اصطناعي (سحابة)":"AI (cloud)",
+    "املا العمود":"Fill column",
+    "وقف":"Stop",
+    "قوالب جاهزة":"Ready templates",
+    "مصاريف البيت الشهرية":"Monthly household expenses",
+    "سجل المزرعة":"Farm log",
+    "حضور العمال":"Worker attendance",
+    "أدوات سريعة":"Quick tools",
+    "باركود":"Barcode",
+    "🔒 حماية الجدول":"🔒 Sheet protection",
+    "🕘 سجل النسخ":"🕘 Version history",
+    "📄 حفظ Word":"📄 Save Word",
+    "🔐 تشفير البيانات":"🔐 Data encryption",
+    "🖼️ صورة في الخانة":"🖼️ Image in cell",
+    "🔎 بحث في الجدول":"🔎 Search the sheet",
+    "➕ إضافة سريعة":"➕ Quick add",
+    "🖨️ حفظ PDF":"🖨️ Save PDF",
+    "📤 مشاركة كصورة":"📤 Share as image",
+    "🔍 تدقيق الجدول":"🔍 Audit the sheet",
+    "Σ إحصاء العمود":"Σ Column stats",
+    "💾 نسخة احتياطية":"💾 Backup",
+    "♻️ استرجاع نسخة":"♻️ Restore a copy",
+    "📌 تثبيت العنوان":"📌 Freeze header",
+    "شيت AI — ٣ خطوات":"Sheet AI — 3 steps",
+    "مش محتاج تعرف إكسل.":"No need to know Excel.",
+    "اكتب أو قول أمرك":"Type or say your command",
+    "«اعمل جدول مصاريف الشهر» أو «اجمع عمود المبلغ».":"\"Make this month's expenses table\" or \"sum the amount column\".",
+    "أو استورد ملفك":"Or import your file",
+    "إكسل أو CSV من الموبايل — بيتقرا على جهازك مش على السيرفر.":"Excel or CSV from your phone — read on your device, not on a server.",
+    "قوالب ومشاركة بضغطة":"Templates and sharing in one tap",
+    "من زر ✨ فوق: قوالب جاهزة، صورة للواتساب، وتصدير PDF وإكسل.":"From the ✨ button above: ready templates, a WhatsApp image, and PDF/Excel export.",
+    "المعادلات بتصدّر معادلات حيّة":"Formulas export as live formulas",
+    "— الملف اللي تصدّره بيفتح في إكسل أو جوجل شيتس بالمعادلات نفسها (SUM، IF، XLOOKUP) وتقدر تعدّل عليها، مش أرقام ثابتة.":"— the file you export opens in Excel or Google Sheets with the real formulas (SUM, IF, XLOOKUP) you can edit, not frozen numbers.",
+    "بلا حد للجداول وبلا حساب":"No sheet limits, no account",
+    "— كل شغلك على تليفونك، وتقدر تطلعه منه في أي وقت.":"— all your work stays on your phone, and you can take it out any time.",
+    "يلا نبدأ":"Let's start",
+    "شوفته قبل كده":"I've seen this before",
+    "قفل":"Lock",
+    "مساحة التخزين على الجهاز خلصت":"Device storage is full",
+    "الشغل الجديد مش بيتحفظ. صدّر الملف (حفظ إكسل) وامسح شيتات قديمة عشان الحفظ يرجع شغال.":"New work is not being saved. Export the file (Save xlsx) and delete old sheets so saving works again.",
+    "لغة الواجهة":"Interface language",
+    "الأدوات":"Tools",
+    "توليد باركود في خلية أو قراءة باركود بالكاميرا":"Generate a barcode in a cell or scan one with the camera",
+    "موقع / توقيع / رسم في خلية":"Location / signature / drawing in a cell",
+    "املا عمود":"Fill column",
+    "المزيد":"More",
+    "الجدول من الشمال (اضغط لعكسه)":"Sheet starts on the left (tap to flip)",
+    "السابق":"Previous",
+    "التالي":"Next",
+    "إغلاق (Esc)":"Close (Esc)",
+    "أوامر جاهزة بضغطة واحدة":"Ready commands in one tap",
+    "طريقة الشغل":"How it works",
+    "الصق هنا: رسالة المدير + الجدول + الحدود":"Paste here: the manager's message + the table + limits",
+    "مثال: صنّف البند حسب النوع":"Example: classify each item by type",
+    "أو معادلة: =C2*1.14":"Or a formula: =C2*1.14",
+    "شرح سريع":"Quick guide",
+    "دوّر على كلمة في الجدول…":"Find a word in the sheet…",
+    /* نصوص إضافاتنا */
+    "باركود (توليد / قراءة)":"Barcode (generate / scan)",
+    "إدراج: موقع / توقيع / رسم":"Insert: location / signature / drawing",
+    "🔐 تشفير بيانات الجدول":"🔐 Sheet encryption",
+    "حط الباركود في الخلية":"Put barcode in cell",
+    "امسح بالكاميرا":"Scan with camera",
+    "الخلية":"Cell",
+    "اكتب النص أو الرقم، والباركود هيتحط كصورة في الخلية اللي تختارها.":"Type the text or number; the barcode goes into the cell as an image.",
+    "أو امسح باركود بالكاميرا — النتيجة هتتكتب في الخلية اللي فوق.":"Or scan a barcode with the camera; the result is written into the cell above.",
+    "الموقع":"Location",
+    "توقيع":"Signature",
+    "رسم":"Drawing",
+    "حط في الخلية":"Put in cell",
+    "امسح":"Clear",
+    "حط موقعي في الخلية":"Put my location in the cell",
+    "بيجيب موقعك الحالي ويكتبه في الخلية مع لينك خريطة.":"Takes your current location and writes it into the cell with a map link.",
+    "وقّع بإصبعك أو الماوس في المربع.":"Sign with your finger or mouse in the box.",
+    "ارسم بإصبعك أو الماوس في المربع.":"Draw with your finger or mouse in the box.",
+    "مثال: SH-2026-001":"e.g. SH-2026-001",
+    "كلمة السر":"password",
+    "تأكيد كلمة السر":"confirm password"
+  };
+
+  /* أنماط للنصوص المتغيرة */
+  var RULES=[
+    [/^كتبت (\d+) خلية$/, function(m){ return m[1]+' cells written' }],
+    [/^اتفتح — (\d+) خانة$/, function(m){ return 'Unlocked — '+m[1]+' cells' }],
+    [/^اتضافت في ([A-Z]+\d+)$/, function(m){ return 'Added in '+m[1] }],
+    [/^الباركود اتحط في ([A-Z]+\d+)$/, function(m){ return 'Barcode placed in '+m[1] }],
+    [/^التوقيع اتحط في ([A-Z]+\d+)$/, function(m){ return 'Signature placed in '+m[1] }],
+    [/^الرسم اتحط في ([A-Z]+\d+)$/, function(m){ return 'Drawing placed in '+m[1] }],
+    [/^الموقع اتحط في ([A-Z]+\d+) — دقة ±(\d+) متر$/, function(m){ return 'Location placed in '+m[1]+' — accuracy ±'+m[2]+' m' }],
+    [/^اتقرأ: (.+) — اتحط في ([A-Z]+\d+)$/, function(m){ return 'Read: '+m[1]+' — placed in '+m[2] }],
+    [/^باركود اتقرأ: (.+)$/, function(m){ return 'Barcode read: '+m[1] }],
+    [/^كلمة السر غلط$/, function(){ return 'Wrong password' }],
+    [/^اتشال التشفير.*$/, function(){ return 'Encryption removed — your data is plain on this device again' }],
+    [/^التشفير اتفعّل.*$/, function(){ return 'Encryption is on — your data on this device is encrypted' }],
+    [/^اتقفل بكلمة سر$/, function(){ return 'Locked with a password' }]
+  ];
+
+  function mode(){
+    try{
+      var b=document.getElementById('btnHome')||document.getElementById('btnExport');
+      if(!b) return 'ar';
+      var t=b.textContent||'';
+      var latin=/[A-Za-z]/.test(t);
+      if(latin && t.indexOf('/')>=0) return 'both';
+      if(latin) return 'en';
+      return 'ar';
+    }catch(e){ return 'ar' }
+  }
+
+  function tr(txt){
+    var t=txt.trim();
+    if(!t) return null;
+    if(D[t]!=null) return D[t];
+    for(var i=0;i<RULES.length;i++){ var m=RULES[i][0].exec(t); if(m) return RULES[i][1](m) }
+    return null;
+  }
+
+  var applied=false;
+  function applyDir(m){
+    var el=document.documentElement;
+    if(m==='en'){
+      if(el.getAttribute('dir')!=='ltr'){ el.setAttribute('dir','ltr'); el.setAttribute('lang','en') }
+      if(!document.getElementById('sa-ltr-css')){
+        var st=document.createElement('style'); st.id='sa-ltr-css';
+        st.textContent='html[dir=ltr] .sa-dlg{direction:ltr;text-align:left}html[dir=ltr] body{direction:ltr}';
+        document.head.appendChild(st);
+      }
+    }else{
+      if(el.getAttribute('dir')!=='rtl'){ el.setAttribute('dir','rtl'); el.setAttribute('lang','ar') }
+    }
+  }
+
+  var changed=new Set();
+  function restore(){
+    if(!changed.size) return;
+    changed.forEach(function(n){ try{ if(n.__saAr!=null && n.parentNode){ n.nodeValue=n.__saAr } }catch(e){} });
+    changed.clear();
+    document.querySelectorAll('[data-sa-ar-placeholder]').forEach(function(e){
+      e.setAttribute('placeholder', e.getAttribute('data-sa-ar-placeholder'));
+      e.removeAttribute('data-sa-ar-placeholder');
+    });
+  }
+
+  function walkTranslate(){
+    var w=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
+    var jobs=[];
+    while((n=w.nextNode())){
+      var v=n.nodeValue; if(!v) continue;
+      var en=tr(v);
+      if(en!=null && en!==v){ if(n.__saAr==null) n.__saAr=v; jobs.push([n,en]) }
+    }
+    jobs.forEach(function(j){ j[0].nodeValue=j[1]; changed.add(j[0]) });
+    document.querySelectorAll('[placeholder],[title],[aria-label]').forEach(function(e){
+      ['placeholder','title','aria-label'].forEach(function(a){
+        var v=e.getAttribute(a); if(!v) return;
+        var en=tr(v);
+        if(en!=null && en!==v){
+          if(a==='placeholder' && !e.getAttribute('data-sa-ar-placeholder')) e.setAttribute('data-sa-ar-placeholder', v);
+          e.setAttribute(a, en);
+        }
+      });
+    });
+  }
+
+  var last='';
+  function tick(){
+    var m=mode();
+    if(m!==last){ last=m; applyDir(m) }
+    if(m==='en') walkTranslate(); else restore();
+  }
+  setInterval(tick, 450);
+  setTimeout(tick, 800);
+  window.__tr={dict:D, translate:tr, mode:mode, run:tick};
+})();
+
+</script>
 </body>
 </html>
