@@ -122,8 +122,10 @@
           var payload={};
           list.forEach(function(it){ if(it.txt!=null) payload[it.name]=it.txt });
           window.__cryptKey=kk; key=kk; locked=false;
+          var n=applyPayload(payload);
+          var sc=document.getElementById('saCryptScr'); if(sc) sc.remove();
+          toast('اتفتح — '+n+' خانة');
           try{ sessionStorage.setItem('sheetai.handoff', JSON.stringify(payload)) }catch(e){}
-          location.reload();
         }).catch(function(e){
           err.textContent = (String((e&&e.message)||e)==='bad') ? 'كلمة السر غلط' : 'حصلت مشكلة: '+String((e&&e.message)||e).slice(0,40);
           inp.value=''; go.textContent='فتح'; inp.focus();
@@ -134,8 +136,12 @@
       setTimeout(function(){ try{ inp.focus() }catch(e){} }, 250);
     }
     /* أي مفتاح لسه مش مشفّر بيتشفّر تلقائيًا */
+    function liveWb(){
+      try{ return JSON.stringify({sheets:(A.wb.sheets||[]).map(function(sh){ return {name:sh.name, data:sh.data||[]} })}) }catch(e){ return null }
+    }
     function sweep(k){
       k=k||window.__cryptKey||key;
+      var lw=liveWb(); if(lw) mem['sheetai.wb']=lw;
       var jobs=PROT.map(function(name){
         var cur=origGet.call(localStorage, name);
         if(cur==null||cur===''||cur.indexOf('enc1:')===0) return Promise.resolve();
@@ -4091,8 +4097,10 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
           var payload={};
           list.forEach(function(it){ if(it.txt!=null) payload[it.name]=it.txt });
           window.__cryptKey=kk; key=kk; locked=false;
+          var n=applyPayload(payload);
+          var sc=document.getElementById('saCryptScr'); if(sc) sc.remove();
+          toast('اتفتح — '+n+' خانة');
           try{ sessionStorage.setItem('sheetai.handoff', JSON.stringify(payload)) }catch(e){}
-          location.reload();
         }).catch(function(e){
           err.textContent = (String((e&&e.message)||e)==='bad') ? 'كلمة السر غلط' : 'حصلت مشكلة: '+String((e&&e.message)||e).slice(0,40);
           inp.value=''; go.textContent='فتح'; inp.focus();
@@ -4103,8 +4111,12 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       setTimeout(function(){ try{ inp.focus() }catch(e){} }, 250);
     }
     /* أي مفتاح لسه مش مشفّر بيتشفّر تلقائيًا */
+    function liveWb(){
+      try{ return JSON.stringify({sheets:(A.wb.sheets||[]).map(function(sh){ return {name:sh.name, data:sh.data||[]} })}) }catch(e){ return null }
+    }
     function sweep(k){
       k=k||window.__cryptKey||key;
+      var lw=liveWb(); if(lw) mem['sheetai.wb']=lw;
       var jobs=PROT.map(function(name){
         var cur=origGet.call(localStorage, name);
         if(cur==null||cur===''||cur.indexOf('enc1:')===0) return Promise.resolve();
