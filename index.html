@@ -4256,5 +4256,63 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 })();
 
 </script>
+<script id="v19-js">
+/* v19: حفظ تلقائي حقيقي + استرجاع عند الفتح */
+(function(){
+  var tries=0;
+  function boot(){ if(!window.__app){ if(tries++<600) return setTimeout(boot,150); return } try{start(window.__app)}catch(e){console.error('v19',e)} }
+  function start(A){
+    if(window.__persist) return;
+    var KEY='sheetai.wb', lastSig='', restoring=false;
+    function colName(i){ var s='', n=i+1; while(n>0){ var m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=(n-m-1)/26 } return s }
+    function modelJson(){
+      try{ return JSON.stringify({v:1, sheets:(A.wb.sheets||[]).map(function(sh){ return {name:sh.name, data:sh.data||[]} })}) }catch(e){ return null }
+    }
+    function sig(){
+      try{
+        var out=[];
+        (A.wb.sheets||[]).forEach(function(sh){
+          var d=sh.data||[];
+          for(var r=0;r<d.length;r++){ var row=d[r]||[]; for(var c=0;c<row.length;c++){ var v=row[c]; if(v!==''&&v!=null) out.push(sh.name+'!'+r+','+c+'='+String(v).slice(0,40)) } }
+        });
+        return out.join('|');
+      }catch(e){ return '' }
+    }
+    function save(){
+      if(restoring) return;
+      var s=sig(); if(!s) return;
+      if(s===lastSig) return;
+      var json=modelJson(); if(!json) return;
+      try{ localStorage.setItem(KEY, json); lastSig=s; window.__persistState={saved:Date.now(), bytes:json.length} }catch(e){}
+    }
+    function restore(){
+      var raw=null;
+      try{ raw=localStorage.getItem(KEY) }catch(e){}
+      if(!raw || raw.indexOf('enc1:')===0) return 0;
+      var obj; try{ obj=JSON.parse(raw) }catch(e){ return 0 }
+      var sheets=obj.sheets||[]; if(!sheets.length) return 0;
+      var n=0;
+      restoring=true;
+      sheets.forEach(function(sh){
+        var cells={}, data=sh.data||[];
+        for(var r=0;r<data.length;r++){ var row=data[r]||[]; for(var c=0;c<row.length;c++){ var v=row[c]; if(v!==''&&v!=null){ cells[colName(c)+(r+1)]=v; n++ } } }
+        if(Object.keys(cells).length){ try{ A.runToolAction({type:'set_cells', sheet:sh.name, cells:cells}, 'استرجاع') }catch(e){} }
+      });
+      setTimeout(function(){ restoring=false; lastSig=sig() }, 2500);
+      return n;
+    }
+    setTimeout(function(){
+      var n=restore();
+      if(n) { try{ lastSig=sig() }catch(e){} }
+      setInterval(save, 2000);
+      setInterval(save, 15000);
+    }, 1200);
+    window.addEventListener('beforeunload', function(){ try{ save() }catch(e){} });
+    window.__persist={save:save, restore:restore, state:function(){ return window.__persistState||null }};
+  }
+  boot();
+})();
+
+</script>
 </body>
 </html>
