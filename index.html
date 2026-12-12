@@ -2897,21 +2897,25 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       var out = (nf!==undefined && nf!=='') ? 'IFERROR('+core+','+nf+')' : core;
       return f.slice(0,m.index)+out+rest;
     }
+    function letter(i){var s='';i=i+1;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s}
     function sweep(){
       try{
-        var sh=A.wb.sheets[A.wb.active]; if(!sh) return;
-        var cells={}, n=0;
-        for(var r=0;r<sh.data.length;r++){
-          var row=sh.data[r]||[];
-          for(var c=0;c<row.length;c++){
-            var v=row[c];
-            if(typeof v==='string' && /XLOOKUP\s*\(/i.test(v)){
-              var nv=convert(v);
-              if(nv){ cells[String.fromCharCode(65+(c%26))+(r+1)]=nv; n++ }
+        var sheets=A.wb.sheets||[];
+        for(var si=0;si<sheets.length;si++){
+          var sh=sheets[si]; if(!sh||!sh.data) continue;
+          var cells={}, n=0;
+          for(var r=0;r<sh.data.length;r++){
+            var row=sh.data[r]||[];
+            for(var c=0;c<row.length;c++){
+              var v=row[c];
+              if(typeof v==='string' && /XLOOKUP\s*\(/i.test(v)){
+                var nv=convert(v);
+                if(nv){ cells[letter(c)+(r+1)]=nv; n++ }
+              }
             }
           }
+          if(n) A.runToolAction({type:'set_cells',sheet:sh.name,cells:cells},'XLOOKUP');
         }
-        if(n) A.runToolAction({type:'set_cells',cells:cells},'XLOOKUP');
       }catch(e){}
     }
     setInterval(sweep, 1200);
