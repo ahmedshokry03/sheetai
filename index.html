@@ -1989,6 +1989,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   .aiw .tpl button{flex:1 1 46%;font-family:inherit;font-size:12.5px;font-weight:700;padding:11px 8px;border-radius:11px;border:1px solid var(--line,#d8d8d8);background:transparent;color:var(--ink,#111);text-align:center}
   .aiw .sec{font-size:12px;font-weight:800;color:var(--ink2,#666);margin:14px 0 7px}
   #aiColBtn{display:inline-flex;align-items:center;gap:5px}
+  #sheet{scroll-behavior:smooth;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
   `;document.head.appendChild(st);
 
   /* ---------- panel ---------- */
@@ -1999,11 +2000,12 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     <div class="row"><label for="aiCol">العمود</label><select id="aiCol"></select></div>
     <div class="row"><label for="aiInstr">الأمر (يتنفذ على كل صف)</label></div>
     <textarea id="aiInstr" placeholder="مثال: صنّف البند حسب النوع&#10;أو معادلة: =C2*1.14"></textarea>
-    <div class="hint">اكتب الأمر مرة واحدة. «صف صف» بيسأل الذكاء الاصطناعي عن كل صف لوحده، و«معادلة» بيملا العمود على طول من غير إنترنت.</div>
+    <div class="hint">اكتب الأمر مرة واحدة. «معادلة سريعة» بتملا العمود على تليفونك من غير إنترنت ومن غير ما بياناتك تطلع من الجهاز.</div>
     <div class="seg" id="aiMode">
-      <button data-m="row" class="on">صف صف (ذكاء اصطناعي)</button>
-      <button data-m="formula">معادلة سريعة</button>
+      <button data-m="formula" class="on">معادلة سريعة (على تليفونك)</button>
+      <button data-m="row">ذكاء اصطناعي (سحابة)</button>
     </div>
+    <div class="hint" id="aiCloudNote" style="display:none"></div>
     <div class="prog" id="aiProg"><i></i></div>
     <div class="stat" id="aiStat"></div>
     <button class="go" id="aiGo">املا العمود</button>
@@ -2016,20 +2018,31 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     </div>`;
   document.body.appendChild(w);
 
-  var mode='row', busy=false, stop=false;
+  var mode='formula', busy=false, stop=false;
   $('#aiClose',w).onclick=function(){if(!busy)w.classList.remove('on')};
   Array.prototype.forEach.call(w.querySelectorAll('#aiMode button'),function(b){
     b.onclick=function(){mode=b.dataset.m;Array.prototype.forEach.call(w.querySelectorAll('#aiMode button'),function(x){x.classList.toggle('on',x===b)});
-      var ins=$('#aiInstr',w); ins.placeholder = mode==='formula' ? 'مثال: =C2*1.14 أو =CONCAT(A2," - ",B2)' : 'مثال: صنّف البند حسب النوع';
+      var ins=$('#aiInstr',w); ins.placeholder = mode==='formula' ? 'مثال: =C2*1.14 أو =A2&" - "&B2' : 'مثال: صنّف البند حسب النوع';
+      cloudNote();
     };
   });
 
+  function cloudOn(){try{return localStorage.getItem('sheetai.cloud')==='1'}catch(e){return false}}
+  function cloudNote(){
+    var n=$('#aiCloudNote',w); if(!n)return;
+    if(mode!=='row'){n.style.display='none';n.innerHTML='';return}
+    n.style.display='block';
+    var on=cloudOn();
+    n.innerHTML=(on?'<b>الذكاء الاصطناعي مفعّل.</b> ':'<b>الذكاء الاصطناعي مقفول.</b> ')+'لما تفعّله، محتوى الجدول بيتبعت لخدمة ذكاء اصطناعي على الإنترنت عشان ترد على أوامرك. لو مش عايز، استخدم «معادلة سريعة» وهي شغالة على تليفونك بس. <button type="button" id="aiOpenSet" style="font-family:inherit;font-size:12px;font-weight:800;border:1px solid var(--line,#d8d8d8);background:transparent;border-radius:99px;padding:5px 10px;margin-top:6px">افتح الإعدادات</button>';
+    var b=document.getElementById('aiOpenSet');
+    if(b)b.onclick=function(){var sb=document.getElementById('btnSettings');if(sb)sb.click()};
+  }
   function fillCols(){
     var s=$('#aiCol',w), hs=headers(), cur=s.value;
     s.innerHTML=hs.map(function(h){return '<option value="'+h.letter+'">'+h.letter+' — '+h.label+'</option>'}).join('');
     if(cur)s.value=cur;
   }
-  function open(){fillCols();w.classList.add('on');setTimeout(function(){$('#aiInstr',w).focus()},60)}
+  function open(){fillCols();cloudNote();w.classList.add('on');setTimeout(function(){$('#aiInstr',w).focus()},60)}
 
   function prog(i,n,txt){var p=$('#aiProg',w);p.classList.add('on');$('i',p).style.width=Math.round(i/n*100)+'%';$('#aiStat',w).textContent=txt}
 
@@ -2093,6 +2106,20 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       ['أحمد','2026-12-01','غايب','إذن'],
       ['سيد','2026-12-01','حاضر','متأخر ساعة']]}
   };
+  function autoWidths(){
+    var sh=sheet(); if(!sh) return;
+    var lr=lastRow(), maxc=0, i;
+    for(i=0;i<lr;i++) maxc=Math.max(maxc,(sh.data[i]||[]).length);
+    for(i=0;i<maxc;i++){
+      var len=0, r2;
+      for(r2=0;r2<lr;r2++){
+        var v=String((sh.data[r2]||[])[i]==null?'':(sh.data[r2]||[])[i]);
+        if(v.length>len) len=v.length;
+      }
+      var px=Math.min(150, Math.max(64, Math.round(len*7.4)+20));
+      try{A.runToolAction({type:'set_width',column:letter(i),width:px},'عرض '+letter(i))}catch(e){}
+    }
+  }
   function applyTpl(k){
     var t=TPL[k]; if(!t)return;
     try{
@@ -2105,11 +2132,25 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       }else{
         A.runToolAction({type:'new_sheet',name:t.label,data:[t.head].concat(t.rows)},'قالب: '+t.label);
       }
+      autoWidths();
       w.classList.remove('on');
       try{document.querySelector('#sheet')&&document.querySelector('#sheet').scrollIntoView({block:'nearest'})}catch(e){}
     }catch(e){$('#aiStat',w).textContent='مش قدرت أطبّق القالب: '+(e&&e.message?e.message:e)}
   }
   Array.prototype.forEach.call(w.querySelectorAll('.tpl button'),function(b){b.onclick=function(){applyTpl(b.dataset.t)}});
+
+  /* ---------- consent line in settings ---------- */
+  (function consentLine(t){
+    var chk=document.getElementById('sCloud');
+    if(!chk){ if(t<120) setTimeout(function(){consentLine(t+1)},250); return }
+    if(document.getElementById('aiConsent')) return;
+    var p=document.createElement('p');
+    p.id='aiConsent';
+    p.style.cssText='font-size:13.5px;line-height:1.75;color:var(--ink2,#4a4a4a);margin:6px 0 14px;padding:9px 11px;border-inline-start:3px solid var(--accent,#0b6b57);background:rgba(11,107,87,.05);border-radius:0 8px 8px 0';
+    p.textContent='لما تفعّل ده، محتوى الجدول بيتبعت لخدمة ذكاء اصطناعي على الإنترنت عشان ترد على أوامرك. لو مش عايز، استخدم المعادلة السريعة وهي شغالة على تليفونك بس.';
+    var host=chk.closest('label')||chk.parentElement;
+    (host&&host.parentElement?host.parentElement:chk.parentElement).insertBefore(p, host&&host.nextSibling?host.nextSibling:null);
+  })(0);
 
   /* ---------- entry points ---------- */
   (function addBar(t){
