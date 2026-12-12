@@ -4301,12 +4301,23 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       setTimeout(function(){ restoring=false; lastSig=sig() }, 2500);
       return n;
     }
+    var attempts=0;
+    function ready(){
+      try{ var g=A.grid[A.wb.active]; if(!g||!g.getData) return false; var d=g.getData(false,true); return !!(d&&d.length>1) }catch(e){ return false }
+    }
+    function tryRestore(){
+      attempts++;
+      if(!ready() && attempts<20){ return setTimeout(tryRestore, 500) }
+      var n=0;
+      try{ n=restore() }catch(e){}
+      if(n){ try{ lastSig=sig() }catch(e){} window.__persistState={restored:n, at:Date.now()} }
+      else if(attempts<4){ return setTimeout(tryRestore, 700) }
+    }
     setTimeout(function(){
-      var n=restore();
-      if(n) { try{ lastSig=sig() }catch(e){} }
+      tryRestore();
       setInterval(save, 2000);
       setInterval(save, 15000);
-    }, 1200);
+    }, 800);
     window.addEventListener('beforeunload', function(){ try{ save() }catch(e){} });
     window.__persist={save:save, restore:restore, state:function(){ return window.__persistState||null }};
   }
