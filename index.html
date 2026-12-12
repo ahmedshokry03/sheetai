@@ -3126,7 +3126,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     setInterval(function(){ addButton(); render() }, 700);
     document.addEventListener('scroll', render, true);
     window.addEventListener('resize', render);
-    window.__img={insert:insertAt, render:render, all:function(){return imgs}, last:function(){return lastCell}};
+    window.__img={insert:insertAt, render:render, compress:compress, pick:pickFile, all:function(){return imgs}, last:function(){return lastCell}};
   }
   boot();
 })();
