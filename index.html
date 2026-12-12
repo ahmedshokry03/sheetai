@@ -147,7 +147,9 @@
     function liveWb(){
       try{ return JSON.stringify({sheets:(A.wb.sheets||[]).map(function(sh){ return {name:sh.name, data:sh.data||[]} })}) }catch(e){ return null }
     }
+    function isEncOn(){ try{ return !!origGet.call(localStorage, META) }catch(e){ return false } }
     function sweep(k){
+      if(!isEncOn()) return Promise.resolve();
       k=k||window.__cryptKey||key;
       var lw=liveWb(); if(lw) mem['sheetai.wb']=lw;
       var jobs=PROT.map(function(name){
@@ -184,19 +186,25 @@
       deriveKey(p, unb64(enc.salt), enc.iter).then(function(k){
         return decryptStr(k, enc.check).then(function(ok){
           if(ok!=='ok') throw new Error('bad');
+          var out={};
           var jobs=PROT.map(function(name){
             var packed=origGet.call(localStorage,name);
-            if(!packed||packed.indexOf('enc1:')!==0) return Promise.resolve();
-            return decryptStr(k, packed).then(function(t){ origSet.call(localStorage, name, t); mem[name]=t });
+            if(packed==null||packed===''){ out[name]=packed; return Promise.resolve() }
+            if(packed.indexOf('enc1:')!==0){ out[name]=packed; return Promise.resolve() }
+            return decryptStr(k, packed).then(function(t){ out[name]=t });
           });
-          return Promise.all(jobs);
+          return Promise.all(jobs).then(function(){ return out });
         });
-      }).then(function(){
+      }).then(function(out){
+        /* القفل يتشال الأول، وبعدها القيم ترجع نص عادي — من غير ما الدورة التلقائية تعيد تشفيرها */
         origRemove.call(localStorage, META);
-        key=null; locked=false; enc=null;
-        document.getElementById('saCryBox').remove();
-        toast('اتشال التشفير');
-      }).catch(function(){ e1.textContent='كلمة السر غلط' });
+        key=null; window.__cryptKey=null; locked=false; enc=null;
+        PROT.forEach(function(name){
+          if(out[name]!=null){ mem[name]=out[name]; origSet.call(localStorage, name, out[name]) }
+        });
+        var bx=document.getElementById('saCryBox'); if(bx) bx.remove();
+        toast('اتشال التشفير — بياناتك بقت نص عادي على الجهاز');
+      }).catch(function(){ if(e1) e1.textContent='كلمة السر غلط' });
     }
     function settings(){
       enc=JSON.parse(origGet.call(localStorage, META)||'null');
@@ -247,7 +255,7 @@
     }
     setInterval(addButtons, 900);
     /* مسار الـ handoff اتشال: كل فتح بيسأل على كلمة السر */
-    setInterval(function(){ var K=window.__cryptKey||key; if(K && !locked) sweep(K) }, 5000);
+    setInterval(function(){ var K=window.__cryptKey||key; if(K && !locked && isEncOn()) sweep(K) }, 5000);
     if(locked) setTimeout(lockScreen, 500);
     window.__crypt={test:async function(){ try{ var p=await encryptStr(window.__cryptKey||key,'x'); return {ok:true,head:p.slice(0,12)} }catch(e){ return {err:String((e&&e.message)||e)} } }, settings:settings, locked:function(){return locked}, state:function(){return {key:!!key, locked:locked}}, has:function(){return !!JSON.parse(origGet.call(localStorage,META)||'null')}};
   }
@@ -4130,7 +4138,9 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     function liveWb(){
       try{ return JSON.stringify({sheets:(A.wb.sheets||[]).map(function(sh){ return {name:sh.name, data:sh.data||[]} })}) }catch(e){ return null }
     }
+    function isEncOn(){ try{ return !!origGet.call(localStorage, META) }catch(e){ return false } }
     function sweep(k){
+      if(!isEncOn()) return Promise.resolve();
       k=k||window.__cryptKey||key;
       var lw=liveWb(); if(lw) mem['sheetai.wb']=lw;
       var jobs=PROT.map(function(name){
@@ -4167,19 +4177,25 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       deriveKey(p, unb64(enc.salt), enc.iter).then(function(k){
         return decryptStr(k, enc.check).then(function(ok){
           if(ok!=='ok') throw new Error('bad');
+          var out={};
           var jobs=PROT.map(function(name){
             var packed=origGet.call(localStorage,name);
-            if(!packed||packed.indexOf('enc1:')!==0) return Promise.resolve();
-            return decryptStr(k, packed).then(function(t){ origSet.call(localStorage, name, t); mem[name]=t });
+            if(packed==null||packed===''){ out[name]=packed; return Promise.resolve() }
+            if(packed.indexOf('enc1:')!==0){ out[name]=packed; return Promise.resolve() }
+            return decryptStr(k, packed).then(function(t){ out[name]=t });
           });
-          return Promise.all(jobs);
+          return Promise.all(jobs).then(function(){ return out });
         });
-      }).then(function(){
+      }).then(function(out){
+        /* القفل يتشال الأول، وبعدها القيم ترجع نص عادي — من غير ما الدورة التلقائية تعيد تشفيرها */
         origRemove.call(localStorage, META);
-        key=null; locked=false; enc=null;
-        document.getElementById('saCryBox').remove();
-        toast('اتشال التشفير');
-      }).catch(function(){ e1.textContent='كلمة السر غلط' });
+        key=null; window.__cryptKey=null; locked=false; enc=null;
+        PROT.forEach(function(name){
+          if(out[name]!=null){ mem[name]=out[name]; origSet.call(localStorage, name, out[name]) }
+        });
+        var bx=document.getElementById('saCryBox'); if(bx) bx.remove();
+        toast('اتشال التشفير — بياناتك بقت نص عادي على الجهاز');
+      }).catch(function(){ if(e1) e1.textContent='كلمة السر غلط' });
     }
     function settings(){
       enc=JSON.parse(origGet.call(localStorage, META)||'null');
@@ -4230,7 +4246,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     }
     setInterval(addButtons, 900);
     /* مسار الـ handoff اتشال: كل فتح بيسأل على كلمة السر */
-    setInterval(function(){ var K=window.__cryptKey||key; if(K && !locked) sweep(K) }, 5000);
+    setInterval(function(){ var K=window.__cryptKey||key; if(K && !locked && isEncOn()) sweep(K) }, 5000);
     if(locked) setTimeout(lockScreen, 500);
     window.__crypt={test:async function(){ try{ var p=await encryptStr(window.__cryptKey||key,'x'); return {ok:true,head:p.slice(0,12)} }catch(e){ return {err:String((e&&e.message)||e)} } }, settings:settings, locked:function(){return locked}, state:function(){return {key:!!key, locked:locked}}, has:function(){return !!JSON.parse(origGet.call(localStorage,META)||'null')}};
   }
