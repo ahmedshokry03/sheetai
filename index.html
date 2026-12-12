@@ -2613,5 +2613,203 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 })();
 
 </script>
+<script id="v9-js">
+/* v9: إضافة سريعة (نموذج إدخال صف) */
+(function(){
+  var tries=0;
+  function boot(){ if(!window.__app){ if(tries++<600) return setTimeout(boot,150); return } try{start(window.__app)}catch(e){console.error('v9',e)} }
+  function start(A){
+    if(window.__quick) return;
+    function $(s){return document.querySelector(s)}
+    function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
+    function letter(i){var s='';i=i+1;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s}
+    function sheet(){try{return A.wb.sheets[A.wb.active]}catch(e){return null}}
+    function lastRow(){var sh=sheet();if(!sh)return 1;var n=0;for(var r=0;r<sh.data.length;r++){var row=sh.data[r]||[];for(var c=0;c<row.length;c++){if(row[c]!==''&&row[c]!=null)n=r+1}}return Math.max(n,1)}
+    function headers(){var sh=sheet();if(!sh)return [];var h=sh.data[0]||[];var lr=lastRow(),maxc=0,i;
+      for(var r=0;r<lr;r++){var row=sh.data[r]||[];for(i=0;i<row.length;i++){if(row[i]!==''&&row[i]!=null&&maxc<i+1)maxc=i+1}}
+      var out=[];for(i=0;i<maxc;i++){var t=String(h[i]==null?'':h[i]).trim();out.push({i:i,label:t||('عمود '+letter(i))})}
+      return out}
+
+    var st=el('style');
+    st.textContent=`
+    .saq-wrap{position:fixed;inset:0;z-index:9996;background:rgba(12,16,14,.5);display:flex;align-items:flex-end;justify-content:center}
+    .saq-card{background:var(--card,#fff);width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+    .saq-card h3{margin:0 0 3px;font-size:15.5px;color:var(--ink,#111)}
+    .saq-card .saq-s{margin:0 0 10px;font-size:12.2px;color:var(--ink2,#666)}
+    .saq-row{margin:0 0 9px}
+    .saq-row label{display:block;font-size:12.2px;font-weight:700;color:var(--ink2,#555);margin-bottom:3px}
+    .saq-row input{width:100%;font-family:inherit;font-size:15px;padding:10px 11px;border:1px solid var(--line,#d8d8d8);border-radius:10px;background:var(--bg,#fff);color:var(--ink,#111)}
+    .saq-btns{display:flex;gap:8px;margin-top:10px}
+    .saq-add{flex:1;font-family:inherit;font-size:15px;font-weight:800;padding:13px;border:0;border-radius:12px;background:var(--accent,#0b6b57);color:#fff}
+    .saq-x{font-family:inherit;font-size:14px;font-weight:700;padding:13px 16px;border:1px solid var(--line,#d8d8d8);border-radius:12px;background:transparent;color:var(--ink2,#666)}
+    `;
+    document.head.appendChild(st);
+
+    var wrap=null;
+    function build(){
+      var hs=headers();
+      if(!hs.length){ return null }
+      var w=el('div','saq-wrap'); w.id='quickWrap';
+      var card=el('div','saq-card');
+      var html='<h3>إضافة صف جديد</h3><p class="saq-s">الخانات جاهزة بآخر قيم استخدمتها — عدّل اللي اتغير وخلاص.</p>';
+      var lr=lastRow();
+      var lastVals=[];
+      for(var c=0;c<hs.length;c++){ lastVals.push(lr>1?String(((sheet().data[lr-1]||[])[c]==null?'':(sheet().data[lr-1]||[])[c])):'') }
+      hs.forEach(function(h){
+        var type=/مبلغ|سعر|كمية|عدد|رقم|total|amount|price|qty/i.test(h.label)?'inputmode="decimal"':'';
+        var dv=lastVals[h.i]||'';
+        html+='<div class="saq-row"><label for="qf'+h.i+'">'+h.label+'</label><input id="qf'+h.i+'" data-col="'+h.i+'" '+type+' autocomplete="off" value="'+dv.replace(/"/g,'&quot;')+'"></div>';
+      });
+      html+='<div class="saq-btns"><button class="saq-add" id="qAdd">أضف الصف</button><button class="saq-x" id="qClose">قفل</button></div>';
+      card.innerHTML=html;
+      w.appendChild(card);
+      document.body.appendChild(w);
+      return w;
+    }
+    function open(){
+      if(wrap){ wrap.remove(); wrap=null }
+      wrap=build();
+      if(!wrap){ alert('مفيش أعمدة في الشيت. اعمل جدول الأول.'); return }
+      var first=wrap.querySelector('input'); if(first) setTimeout(function(){first.focus()},80);
+      wrap.querySelector('#qClose').onclick=function(){ wrap.remove(); wrap=null };
+      wrap.addEventListener('click',function(e){ if(e.target===wrap){ wrap.remove(); wrap=null } });
+      wrap.querySelector('#qAdd').onclick=add;
+      wrap.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); add() } });
+    }
+    function add(){
+      if(!wrap) return;
+      var ins=[...wrap.querySelectorAll('input[data-col]')];
+      var row=lastRow()+1, cells={}, n=0;
+      ins.forEach(function(inp){
+        var v=(inp.value||'').trim();
+        if(!v) return;
+        cells[letter(+inp.dataset.col)+row]=v; n++;
+      });
+      if(!n){ return }
+      try{
+        A.runToolAction({type:'set_cells',cells:cells},'إضافة صف');
+        wrap.remove(); wrap=null;
+      }catch(e){ alert('مش قدرت أضيف: '+(e&&e.message?e.message:e)) }
+    }
+
+    var tools=document.getElementById('qTools');
+    if(tools){
+      var b=el('button'); b.type='button'; b.id='qQuick'; b.textContent='➕ إضافة سريعة';
+      b.onclick=open;
+      tools.insertBefore(b, tools.firstChild);
+    }
+    var menu=document.querySelector('.top .menu');
+    if(menu){
+      var m=el('button','lb'); m.type='button'; m.textContent='➕ إضافة صف سريعة';
+      m.onclick=function(e){ e.preventDefault(); e.stopPropagation(); menu.classList.remove('on'); open() };
+      menu.appendChild(m);
+    }
+    window.__quick={open:open};
+  }
+  boot();
+})();
+
+</script>
+<script id="v10-js">
+/* v10: بحث وتنقّل بين النتائج داخل الجدول */
+(function(){
+  var tries=0;
+  function boot(){ if(!window.__app){ if(tries++<600) return setTimeout(boot,150); return } try{start(window.__app)}catch(e){console.error('v10',e)} }
+  function start(A){
+    if(window.__find) return;
+    function $(s){return document.querySelector(s)}
+    function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
+    function sheet(){try{return A.wb.sheets[A.wb.active]}catch(e){return null}}
+    function lastRow(){var sh=sheet();if(!sh)return 1;var n=0;for(var r=0;r<sh.data.length;r++){var row=sh.data[r]||[];for(var c=0;c<row.length;c++){if(row[c]!==''&&row[c]!=null)n=r+1}}return Math.max(n,1)}
+    function lastCol(){var sh=sheet();if(!sh)return 0;var lr=lastRow(),m=0;for(var r=0;r<lr;r++){var row=sh.data[r]||[];for(var c=0;c<row.length;c++){if(row[c]!==''&&row[c]!=null&&m<c+1)m=c+1}}return m}
+    function val(r,c){var sh=sheet();var row=(sh.data[r]||[]);var v=row[c];return v==null?'':String(v)}
+
+    var st=el('style');
+    st.textContent=`
+    .saf{position:fixed;left:0;right:0;bottom:0;z-index:9995;background:var(--card,#fff);border-top:1px solid var(--line,#e0e0e0);padding:9px 12px calc(9px + env(safe-area-inset-bottom));display:none;box-shadow:0 -6px 24px rgba(0,0,0,.14)}
+    .saf.on{display:block}
+    .saf .in{display:flex;gap:7px;align-items:center}
+    .saf input{flex:1;font-family:inherit;font-size:15px;padding:10px 11px;border:1px solid var(--line,#d8d8d8);border-radius:10px;background:var(--bg,#fff);color:var(--ink,#111)}
+    .saf button{font-family:inherit;font-size:13.5px;font-weight:800;padding:10px 11px;border-radius:10px;border:1px solid var(--line,#d8d8d8);background:transparent;color:var(--ink,#111)}
+    .saf .nav{background:var(--accent,#0b6b57);border-color:var(--accent,#0b6b57);color:#fff;min-width:44px}
+    .saf .cnt{font-size:12px;color:var(--ink2,#666);margin-top:5px;min-height:15px}
+    .sa-find-hit{outline:3px solid #f0a202 !important;outline-offset:-3px;background:rgba(240,162,2,.16) !important}
+    `;
+    document.head.appendChild(st);
+
+    var bar=el('div','saf'); bar.id='findBar';
+    bar.innerHTML='<div class="in"><input id="findQ" placeholder="دوّر على كلمة في الجدول…" autocomplete="off"><button class="nav" id="findPrev" aria-label="السابق">▲</button><button class="nav" id="findNext" aria-label="التالي">▼</button><button id="findClose">قفل</button></div><div class="cnt" id="findCnt"></div>';
+    document.body.appendChild(bar);
+
+    var hits=[], cur=-1;
+
+    function clearHits(){ Array.prototype.forEach.call(document.querySelectorAll('.sa-find-hit'),function(e){e.classList.remove('sa-find-hit')}) }
+
+    function search(){
+      clearHits(); hits=[]; cur=-1;
+      var q=($('#findQ').value||'').trim().toLowerCase();
+      if(!q){ $('#findCnt').textContent=''; return }
+      var lr=lastRow(), mc=lastCol();
+      for(var r=0;r<lr;r++){
+        for(var c=0;c<mc;c++){
+          var v=val(r,c);
+          if(v && v.toLowerCase().indexOf(q)>=0) hits.push({r:r,c:c});
+        }
+      }
+      if(!hits.length){ $('#findCnt').textContent='مفيش نتائج.'; return }
+      cur=0; goto(0);
+    }
+
+    function cellEl(r,c){
+      var tbl=$('#sheet table'); if(!tbl) return null;
+      var rows=tbl.querySelectorAll('tr');
+      var tr=rows[r]; if(!tr) return null;
+      var tds=tr.children;
+      // first cell is the row-number header column
+      var idx=c+1;
+      return tds[idx]||null;
+    }
+
+    function goto(i){
+      if(!hits.length) return;
+      cur=(i+hits.length)%hits.length;
+      clearHits();
+      var h=hits[cur];
+      var td=cellEl(h.r,h.c);
+      if(td){
+        td.classList.add('sa-find-hit');
+        try{ td.scrollIntoView({block:'center',inline:'center',behavior:'smooth'}) }catch(e){}
+      }
+      $('#findCnt').textContent=(cur+1)+' من '+hits.length+' — صف '+(h.r+1)+'، عمود '+String.fromCharCode(65+h.c);
+    }
+
+    $('#findQ').addEventListener('input',function(){ search() });
+    $('#findQ').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); if(hits.length) goto(cur+1) } });
+    $('#findNext').onclick=function(){ if(hits.length) goto(cur+1); else search() };
+    $('#findPrev').onclick=function(){ if(hits.length) goto(cur-1); else search() };
+    $('#findClose').onclick=function(){ bar.classList.remove('on'); clearHits(); hits=[]; cur=-1 };
+
+    function open(){
+      bar.classList.add('on');
+      setTimeout(function(){ var q=$('#findQ'); if(q){ q.focus(); q.select() } },80);
+    }
+
+    var tools=document.getElementById('qTools');
+    if(tools){
+      var b=el('button'); b.type='button'; b.id='qFind'; b.textContent='🔎 بحث في الجدول';
+      b.onclick=open; tools.insertBefore(b, tools.firstChild);
+    }
+    var menu=document.querySelector('.top .menu');
+    if(menu){
+      var m=el('button','lb'); m.type='button'; m.textContent='🔎 بحث في الجدول';
+      m.onclick=function(e){ e.preventDefault(); e.stopPropagation(); menu.classList.remove('on'); open() };
+      menu.appendChild(m);
+    }
+    window.__find={open:open, search:search, next:function(){goto(cur+1)}, prev:function(){goto(cur-1)}, get count(){return hits.length}};
+  }
+  boot();
+})();
+
+</script>
 </body>
 </html>
