@@ -67,6 +67,7 @@
         var payload0=JSON.parse(hand);
         PROT.forEach(function(k){ if(payload0[k]!=null) mem[k]=payload0[k] });
         locked=false;
+        window.__needApply=payload0;
         sessionStorage.removeItem('sheetai.handoff');
       }
     }catch(e){}
@@ -231,6 +232,7 @@
       }
     }
     setInterval(addButtons, 900);
+    if(window.__needApply){ var p0=window.__needApply; window.__needApply=null; setTimeout(function(){ try{ applyPayload(p0) }catch(e){} }, 1800) }
     setInterval(function(){ var K=window.__cryptKey||key; if(K && !locked) sweep(K) }, 5000);
     if(locked) setTimeout(lockScreen, 500);
     window.__crypt={test:async function(){ try{ var p=await encryptStr(window.__cryptKey||key,'x'); return {ok:true,head:p.slice(0,12)} }catch(e){ return {err:String((e&&e.message)||e)} } }, settings:settings, locked:function(){return locked}, state:function(){return {key:!!key, locked:locked}}, has:function(){return !!JSON.parse(origGet.call(localStorage,META)||'null')}};
@@ -4034,6 +4036,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
         var payload0=JSON.parse(hand);
         PROT.forEach(function(k){ if(payload0[k]!=null) mem[k]=payload0[k] });
         locked=false;
+        window.__needApply=payload0;
         sessionStorage.removeItem('sheetai.handoff');
       }
     }catch(e){}
@@ -4198,6 +4201,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       }
     }
     setInterval(addButtons, 900);
+    if(window.__needApply){ var p0=window.__needApply; window.__needApply=null; setTimeout(function(){ try{ applyPayload(p0) }catch(e){} }, 1800) }
     setInterval(function(){ var K=window.__cryptKey||key; if(K && !locked) sweep(K) }, 5000);
     if(locked) setTimeout(lockScreen, 500);
     window.__crypt={test:async function(){ try{ var p=await encryptStr(window.__cryptKey||key,'x'); return {ok:true,head:p.slice(0,12)} }catch(e){ return {err:String((e&&e.message)||e)} } }, settings:settings, locked:function(){return locked}, state:function(){return {key:!!key, locked:locked}}, has:function(){return !!JSON.parse(origGet.call(localStorage,META)||'null')}};
