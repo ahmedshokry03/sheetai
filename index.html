@@ -38,7 +38,11 @@
     }
     function storeEncrypted(name, txt){
       var K=window.__cryptKey||key;
-      if(!K){ origSet.call(localStorage, name, txt); window.__cryptErr=null; return }
+      if(!K){
+        var hasMeta=false; try{ hasMeta=!!origGet.call(localStorage, META) }catch(e){}
+        if(hasMeta){ window.__cryptErr='locked'; return }
+        origSet.call(localStorage, name, txt); window.__cryptErr=null; return;
+      }
       encryptStr(K, txt).then(function(packed){ origSet.call(localStorage, name, packed) })
         .catch(function(e){ window.__cryptErr=String((e&&e.message)||e) });
     }
@@ -61,16 +65,10 @@
       return origSet.call(this,k,v);
     };
     if(enc) locked=true;
-    try{
-      var hand=sessionStorage.getItem('sheetai.handoff');
-      if(hand && enc){
-        var payload0=JSON.parse(hand);
-        PROT.forEach(function(k){ if(payload0[k]!=null) mem[k]=payload0[k] });
-        locked=false;
-        window.__needApply=payload0;
-        sessionStorage.removeItem('sheetai.handoff');
-      }
-    }catch(e){}
+    try{ sessionStorage.removeItem('sheetai.handoff') }catch(e){}
+    /* لو القفل مفعّل، أي قيمة سايبة على الجهاز كنص عادي بتتشال */
+    if(enc){ PROT.forEach(function(k){ var v=null; try{ v=origGet.call(localStorage,k) }catch(e){}
+      if(v && v.indexOf('enc1:')!==0){ try{ origRemove.call(localStorage,k) }catch(e){} } }) }
     function colName(i){ var s2='', n=i+1; while(n>0){ var m=(n-1)%26; s2=String.fromCharCode(65+m)+s2; n=(n-m-1)/26 } return s2 }
     function applyPayload(payload){
       if(!payload||!payload.wb) return 0;
@@ -133,7 +131,7 @@
           }catch(e){} }
           var sc=document.getElementById('saCryptScr'); if(sc) sc.remove();
           toast('اتفتح — '+n+' خانة');
-          try{ sessionStorage.setItem('sheetai.handoff', JSON.stringify(payload)) }catch(e){}
+          try{ sweep(kk) }catch(e){}
         }).catch(function(e){
           var m=String((e&&e.name)||'')+' '+String((e&&e.message)||e);
           var wrong = /bad/i.test(m) || /OperationError/i.test(m) || /decrypt/i.test(m);
@@ -248,7 +246,7 @@
       }
     }
     setInterval(addButtons, 900);
-    if(window.__needApply){ var p0=window.__needApply; window.__needApply=null; setTimeout(function(){ try{ applyPayload(p0) }catch(e){} }, 1800) }
+    /* مسار الـ handoff اتشال: كل فتح بيسأل على كلمة السر */
     setInterval(function(){ var K=window.__cryptKey||key; if(K && !locked) sweep(K) }, 5000);
     if(locked) setTimeout(lockScreen, 500);
     window.__crypt={test:async function(){ try{ var p=await encryptStr(window.__cryptKey||key,'x'); return {ok:true,head:p.slice(0,12)} }catch(e){ return {err:String((e&&e.message)||e)} } }, settings:settings, locked:function(){return locked}, state:function(){return {key:!!key, locked:locked}}, has:function(){return !!JSON.parse(origGet.call(localStorage,META)||'null')}};
@@ -4023,7 +4021,11 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     }
     function storeEncrypted(name, txt){
       var K=window.__cryptKey||key;
-      if(!K){ origSet.call(localStorage, name, txt); window.__cryptErr=null; return }
+      if(!K){
+        var hasMeta=false; try{ hasMeta=!!origGet.call(localStorage, META) }catch(e){}
+        if(hasMeta){ window.__cryptErr='locked'; return }
+        origSet.call(localStorage, name, txt); window.__cryptErr=null; return;
+      }
       encryptStr(K, txt).then(function(packed){ origSet.call(localStorage, name, packed) })
         .catch(function(e){ window.__cryptErr=String((e&&e.message)||e) });
     }
@@ -4046,16 +4048,10 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       return origSet.call(this,k,v);
     };
     if(enc) locked=true;
-    try{
-      var hand=sessionStorage.getItem('sheetai.handoff');
-      if(hand && enc){
-        var payload0=JSON.parse(hand);
-        PROT.forEach(function(k){ if(payload0[k]!=null) mem[k]=payload0[k] });
-        locked=false;
-        window.__needApply=payload0;
-        sessionStorage.removeItem('sheetai.handoff');
-      }
-    }catch(e){}
+    try{ sessionStorage.removeItem('sheetai.handoff') }catch(e){}
+    /* لو القفل مفعّل، أي قيمة سايبة على الجهاز كنص عادي بتتشال */
+    if(enc){ PROT.forEach(function(k){ var v=null; try{ v=origGet.call(localStorage,k) }catch(e){}
+      if(v && v.indexOf('enc1:')!==0){ try{ origRemove.call(localStorage,k) }catch(e){} } }) }
     function colName(i){ var s2='', n=i+1; while(n>0){ var m=(n-1)%26; s2=String.fromCharCode(65+m)+s2; n=(n-m-1)/26 } return s2 }
     function applyPayload(payload){
       if(!payload||!payload.wb) return 0;
@@ -4118,7 +4114,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
           }catch(e){} }
           var sc=document.getElementById('saCryptScr'); if(sc) sc.remove();
           toast('اتفتح — '+n+' خانة');
-          try{ sessionStorage.setItem('sheetai.handoff', JSON.stringify(payload)) }catch(e){}
+          try{ sweep(kk) }catch(e){}
         }).catch(function(e){
           var m=String((e&&e.name)||'')+' '+String((e&&e.message)||e);
           var wrong = /bad/i.test(m) || /OperationError/i.test(m) || /decrypt/i.test(m);
@@ -4233,7 +4229,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       }
     }
     setInterval(addButtons, 900);
-    if(window.__needApply){ var p0=window.__needApply; window.__needApply=null; setTimeout(function(){ try{ applyPayload(p0) }catch(e){} }, 1800) }
+    /* مسار الـ handoff اتشال: كل فتح بيسأل على كلمة السر */
     setInterval(function(){ var K=window.__cryptKey||key; if(K && !locked) sweep(K) }, 5000);
     if(locked) setTimeout(lockScreen, 500);
     window.__crypt={test:async function(){ try{ var p=await encryptStr(window.__cryptKey||key,'x'); return {ok:true,head:p.slice(0,12)} }catch(e){ return {err:String((e&&e.message)||e)} } }, settings:settings, locked:function(){return locked}, state:function(){return {key:!!key, locked:locked}}, has:function(){return !!JSON.parse(origGet.call(localStorage,META)||'null')}};
