@@ -3829,7 +3829,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
             var jobs=PROT.map(function(name){
               var packed=origGet.call(localStorage, name);
               if(!packed || packed.indexOf('enc1:')!==0) return Promise.resolve({name:name, txt:packed});
-              return decryptStr(k, packed).then(function(t){ return {name:name, txt:t} });
+              return decryptStr(k, packed).then(function(t){ return {name:name, txt:t} })
+                .catch(function(){ window.__cryptBad=(window.__cryptBad||[]).concat([name]); return {name:name, txt:null} });
             });
             return Promise.all(jobs);
           });
@@ -3840,8 +3841,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
           var n=applyPayload(payload);
           var sc=document.getElementById('saCryptScr'); if(sc) sc.remove();
           toast('اتفتح — '+n+' خانة');
-        }).catch(function(){
-          err.textContent='كلمة السر غلط';
+        }).catch(function(e){
+          err.textContent = (String((e&&e.message)||e)==='bad') ? 'كلمة السر غلط' : 'حصلت مشكلة: '+String((e&&e.message)||e).slice(0,40);
           inp.value=''; go.textContent='فتح'; inp.focus();
         });
       }
