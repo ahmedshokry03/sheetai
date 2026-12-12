@@ -5382,7 +5382,24 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     ].join('\n');
     document.head.appendChild(st);
   }
+  var ARD='٠١٢٣٤٥٦٧٨٩';
+  function latinDigits(){
+    var ae=document.activeElement;
+    if(ae && ae.closest && ae.closest('td, .jss_editor, textarea, input')) return;
+    var tds=document.querySelectorAll('.jss_worksheet td');
+    for(var i=0;i<tds.length;i++){
+      var td=tds[i];
+      if(td.getAttribute('data-sa-num')) continue;
+      var t=td.textContent;
+      if(t && /[\u0660-\u0669]/.test(t)){
+        var conv=t.replace(/[\u0660-\u0669]/g, function(d){ return String(ARD.indexOf(d)) });
+        if(conv!==t){ td.textContent=conv; td.setAttribute('data-sa-num','1'); setTimeout(function(){ td.removeAttribute('data-sa-num') }, 400) }
+      }
+    }
+  }
+
   function polish(){
+    latinDigits();
     css();
     document.querySelectorAll('#log .m').forEach(function(m){
       var t=(m.textContent||'').trim();
