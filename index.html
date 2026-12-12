@@ -5019,10 +5019,21 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     "ارسم بإصبعك أو الماوس في المربع.":"Draw with your finger or mouse in the box.",
     "مثال: SH-2026-001":"e.g. SH-2026-001",
     "كلمة السر":"password",
-    "تأكيد كلمة السر":"confirm password"
+    "تأكيد كلمة السر":"confirm password",
+
+    "اختبار المساحة الممتلئة":"Storage-full test",
+    "مساحة التخزين على جهازك مليانة، فالنسخة المحفوظة تلقائيًا مش هتتحدث. الشغل الحالي شغال عادي — احفظ نسخة إكسل من زرار «حفظ إكسل» عشان متضيعش.":"Your device storage is full, so the auto-saved copy will not update. Your current work is fine — save an Excel copy from the Save xlsx button so you do not lose it.",
+    "لغة الواجهة: عربي. الأوامر بالمصري شغالة زي ما هي.":"Interface language: Arabic. Egyptian-Arabic commands still work.",
+    "اكتب أو قول اللي عايزه بالعربي، أو اسحب ملف إكسل/CSV — وهي بتنفذه. شغالة من غير إعدادات في: ترتيب، فلترة، جمع ومتوسط، معادلات، تنظيف، رسوم، جدول محوري.":"Type or say what you want, or drop an Excel/CSV file — it does it. Works with no setup for: sorting, filtering, sums and averages, formulas, cleaning, charts, pivot tables.",
+    "المفاتيح بتتخزن على جهازك بس (متصفحك) ومابتتبعتش لأي حد غير جوجل/Groq وقت الاستخدام. المفاتيح مجانية من":"Keys are stored on your device only (your browser) and are sent to nobody except Google/Groq when you use them. Free keys from",
+    "الباقات المجانية ممكن تستخدم المحتوى في التدريب أو المراجعة البشرية، فماتستخدمهوش مع بيانات سرية أو بيانات عملاء.":"Free tiers may use your content for training or human review, so do not use them with confidential or customer data.",
+    "لما تفعّل ده، محتوى الجدول بيتبعت لخدمة ذكاء اصطناعي على الإنترنت عشان ترد على أوامرك. لو مش عايز، استخدم المعادلة السريعة وهي شغالة على تليفونك بس.":"When you turn this on, the sheet content is sent to an online AI service so it can answer your commands. If you would rather not, use Quick formula, which runs on your phone only.",
+    "اكتب الأمر مرة واحدة. «معادلة سريعة» بتملا العمود على تليفونك من غير إنترنت ومن غير ما بياناتك تطلع من الجهاز.":"Type the command once. Quick formula fills the column on your phone with no internet and nothing leaving your device.",
+    "١":"1", "٢":"2", "٣":"3",
   };
 
   /* أنماط للنصوص المتغيرة */
+  function arDigits(t){ return t.replace(/[\u0660-\u0669]/g, function(c){ return String(c.charCodeAt(0)-0x0660) }) }
   var RULES=[
     [/^كتبت (\d+) خلية$/, function(m){ return m[1]+' cells written' }],
     [/^اتفتح — (\d+) خانة$/, function(m){ return 'Unlocked — '+m[1]+' cells' }],
@@ -5052,10 +5063,17 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   }
 
   function tr(txt){
-    var t=txt.trim();
+    var raw=String(txt==null?'':txt);
+    var t=raw.trim();
     if(!t) return null;
     if(D[t]!=null) return D[t];
     for(var i=0;i<RULES.length;i++){ var m=RULES[i][0].exec(t); if(m) return RULES[i][1](m) }
+    if(t.indexOf('\n')>=0){
+      var parts=t.split('\n'), out=[], any=false;
+      parts.forEach(function(p){ var q=p.trim(); if(!q){ out.push(p); return } var e2=tr(q); if(e2!=null){ out.push(p.replace(q,e2)); any=true } else out.push(p) });
+      if(any) return out.join('\n');
+    }
+    if(/^[\u0660-\u0669\s]+$/.test(t)) return arDigits(t);
     return null;
   }
 
