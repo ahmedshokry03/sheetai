@@ -3628,5 +3628,105 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 })();
 
 </script>
+<script id="v17-js">
+/* v17: حماية بكلمة سر (قفل الشاشة محليًا) */
+(function(){
+  var tries=0;
+  function boot(){ if(!window.__app){ if(tries++<600) return setTimeout(boot,150); return } try{start(window.__app)}catch(e){console.error('v17',e)} }
+  function start(A){
+    if(window.__lock) return;
+    var PIN='sheetai.pin', LOCKED='sheetai.locked';
+    function get(k){ try{ return localStorage.getItem(k)||'' }catch(e){ return '' } }
+    function set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} }
+    function hash(s){
+      try{
+        var b=new TextEncoder().encode('sheetai:'+s);
+        return crypto.subtle.digest('SHA-256', b).then(function(d){
+          return [].slice.call(new Uint8Array(d)).map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('');
+        });
+      }catch(e){ return Promise.resolve('plain:'+s) }
+    }
+    function overlay(){
+      var old=document.getElementById('saLockScr'); if(old) old.remove();
+      var w=document.createElement('div'); w.id='saLockScr';
+      w.style.cssText='position:fixed;inset:0;background:#0b3f34;z-index:9999990;display:flex;align-items:center;justify-content:center;padding:20px';
+      w.innerHTML='<div style="background:#fff;border-radius:16px;padding:18px 16px;width:100%;max-width:330px;text-align:center">'+
+        '<div style="font:34px system-ui;margin-bottom:6px">🔒</div>'+
+        '<div style="font:15px system-ui;font-weight:700;color:#0b3f34;margin-bottom:4px">الجدول مقفول</div>'+
+        '<div style="font:12.5px system-ui;color:#777;margin-bottom:12px">اكتب كلمة السر عشان تفتح</div>'+
+        '<input id="saLockIn" type="password" inputmode="text" autocomplete="off" style="width:100%;box-sizing:border-box;border:1px solid #cfd6d3;border-radius:10px;padding:11px;font:15px system-ui;text-align:center;margin-bottom:10px">'+
+        '<div id="saLockErr" style="color:#b3261e;font:12.5px system-ui;min-height:16px;margin-bottom:6px"></div>'+
+        '<button id="saLockGo" style="width:100%;background:#0b6b57;color:#fff;border:0;border-radius:10px;padding:12px;font:15px system-ui">فتح</button>'+
+        '</div>';
+      document.body.appendChild(w);
+      var inp=w.querySelector('#saLockIn'), err=w.querySelector('#saLockErr');
+      function attempt(){
+        hash(inp.value).then(function(h){
+          if(h===get(PIN)){ set(LOCKED,'0'); w.remove(); toast('اتفتح') }
+          else { err.textContent='كلمة السر غلط'; inp.value=''; inp.focus() }
+        });
+      }
+      w.querySelector('#saLockGo').onclick=attempt;
+      inp.addEventListener('keydown', function(e){ if(e.key==='Enter') attempt() });
+      setTimeout(function(){ try{ inp.focus() }catch(e){} }, 250);
+    }
+    function toast(msg){
+      var t=document.createElement('div'); t.textContent=msg;
+      t.style.cssText='position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:9px 14px;border-radius:10px;font:13px system-ui;z-index:9999999;opacity:.95';
+      document.body.appendChild(t); setTimeout(function(){ t.remove() },2400);
+    }
+    function settings(){
+      var has=!!get(PIN);
+      var old=document.getElementById('saPinBox'); if(old) old.remove();
+      var w=document.createElement('div'); w.id='saPinBox';
+      w.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999995;display:flex;align-items:center;justify-content:center;padding:18px';
+      w.innerHTML='<div style="background:#fff;border-radius:16px;padding:16px;width:100%;max-width:340px">'+
+        '<div style="font:15px system-ui;font-weight:700;color:#0b3f34;margin-bottom:6px">🔒 حماية الجدول</div>'+
+        '<div style="font:12.5px system-ui;color:#777;line-height:1.65;margin-bottom:12px">قفل شاشة بكلمة سر: مفيش حد يفتح الجدول من التطبيق غيرك. (ده قفل للتطبيق — مش تشفير للملف نفسه.)</div>'+
+        '<input id="saPin1" type="password" placeholder="كلمة السر" autocomplete="off" style="width:100%;box-sizing:border-box;border:1px solid #cfd6d3;border-radius:10px;padding:10px;font:14px system-ui;margin-bottom:8px">'+
+        '<input id="saPin2" type="password" placeholder="تأكيد كلمة السر" autocomplete="off" style="width:100%;box-sizing:border-box;border:1px solid #cfd6d3;border-radius:10px;padding:10px;font:14px system-ui;margin-bottom:10px">'+
+        '<div id="saPinErr" style="color:#b3261e;font:12.5px system-ui;min-height:16px;margin-bottom:6px"></div>'+
+        '<button id="saPinSave" style="width:100%;background:#0b6b57;color:#fff;border:0;border-radius:10px;padding:11px;font:14px system-ui;margin-bottom:8px">حفظ الكلمة</button>'+
+        (has?'<button id="saPinOff" style="width:100%;background:#fdecea;color:#b3261e;border:0;border-radius:10px;padding:11px;font:14px system-ui;margin-bottom:8px">إزالة الحماية</button>':'')+
+        '<button id="saPinClose" style="width:100%;background:#eef3f1;color:#0b3f34;border:0;border-radius:10px;padding:11px;font:14px system-ui">قفل</button>'+
+        '</div>';
+      document.body.appendChild(w);
+      w.onclick=function(e){ if(e.target===w) w.remove() };
+      w.querySelector('#saPinClose').onclick=function(){ w.remove() };
+      var e1=w.querySelector('#saPinErr');
+      w.querySelector('#saPinSave').onclick=function(){
+        var a=w.querySelector('#saPin1').value, b=w.querySelector('#saPin2').value;
+        if(a.length<4){ e1.textContent='٤ حروف أو أرقام على الأقل'; return }
+        if(a!==b){ e1.textContent='الكلمتين مش زي بعض'; return }
+        hash(a).then(function(h){ set(PIN,h); set(LOCKED,'0'); w.remove(); toast('اتقفل بكلمة سر') });
+      };
+      var off=w.querySelector('#saPinOff');
+      if(off) off.onclick=function(){ try{ localStorage.removeItem(PIN); localStorage.removeItem(LOCKED) }catch(e){}; w.remove(); toast('اتشالت الحماية') };
+    }
+    function lockNow(){ set(LOCKED,'1'); overlay() }
+    function addButtons(){
+      var tools=document.getElementById('qTools');
+      if(tools && !document.getElementById('qLock')){
+        var b=document.createElement('button'); b.type='button'; b.id='qLock'; b.textContent='🔒 حماية الجدول';
+        b.onclick=settings; tools.insertBefore(b, tools.firstChild);
+      }
+      var menu=document.querySelector('.top .menu');
+      if(menu && !document.getElementById('mLock')){
+        var m=document.createElement('button'); m.type='button'; m.id='mLock'; m.className='lb'; m.textContent='🔒 حماية بكلمة سر';
+        m.onclick=function(e){ e.preventDefault(); e.stopPropagation(); menu.classList.remove('on'); settings() };
+        menu.appendChild(m);
+        var m2=document.createElement('button'); m2.type='button'; m2.id='mLockNow'; m2.className='lb'; m2.textContent='🔒 اقفل دلوقتي';
+        m2.onclick=function(e){ e.preventDefault(); e.stopPropagation(); menu.classList.remove('on'); lockNow() };
+        menu.appendChild(m2);
+      }
+    }
+    setInterval(addButtons, 900);
+    if(get(PIN) && get(LOCKED)==='1') setTimeout(overlay, 600);
+    window.__lock={settings:settings, lock:lockNow, has:function(){return !!get(PIN)}};
+  }
+  boot();
+})();
+
+</script>
 </body>
 </html>
