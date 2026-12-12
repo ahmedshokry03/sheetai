@@ -3823,7 +3823,9 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       function attempt(){
         go.textContent='...';
         var salt=unb64(enc.salt);
+        var kk=null;
         deriveKey(inp.value, salt, enc.iter).then(function(k){
+          kk=k;
           return decryptStr(k, enc.check).then(function(ok){
             if(ok!=='ok') throw new Error('bad');
             var jobs=PROT.map(function(name){
@@ -3837,7 +3839,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
         }).then(function(list){
           var payload={};
           list.forEach(function(it){ if(it.txt!=null) payload[it.name]=it.txt });
-          window.__cryptKey=k; key=k; locked=false;
+          window.__cryptKey=kk; key=kk; locked=false;
           var n=applyPayload(payload);
           var sc=document.getElementById('saCryptScr'); if(sc) sc.remove();
           toast('اتفتح — '+n+' خانة');
