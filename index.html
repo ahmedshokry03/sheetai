@@ -2408,7 +2408,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
         <div class="sai-step"><div class="sai-num">١</div><div><b>اكتب أو قول أمرك</b><span>«اعمل جدول مصاريف الشهر» أو «اجمع عمود المبلغ».</span></div></div>
         <div class="sai-step"><div class="sai-num">٢</div><div><b>أو استورد ملفك</b><span>إكسل أو CSV من الموبايل — بيتقرا على جهازك مش على السيرفر.</span></div></div>
         <div class="sai-step"><div class="sai-num">٣</div><div><b>قوالب ومشاركة بضغطة</b><span>من زر ✨ فوق: قوالب جاهزة، صورة للواتساب، وتصدير PDF وإكسل.</span></div></div>
-        <p style="margin:6px 0 0;font-size:12.2px;line-height:1.7;color:var(--ink2,#5a6170);border-top:1px solid var(--line,#e6e6e6);padding-top:9px"><b style="color:var(--ink,#111)">بلا حد للجداول وبلا حساب</b> — كل شغلك على تليفونك، وتقدر تطلعه منه في أي وقت.</p>
+        <p style="margin:10px 0 0;font-size:12.2px;line-height:1.7;color:var(--ink2,#5a6170);border-top:1px solid var(--line,#e6e6e6);padding-top:9px"><b style="color:var(--ink,#111)">المعادلات بتصدّر معادلات حيّة</b> — الملف اللي تصدّره بيفتح في إكسل أو جوجل شيتس بالمعادلات نفسها (SUM، IF، XLOOKUP) وتقدر تعدّل عليها، مش أرقام ثابتة.</p>
+        <p style="margin:7px 0 0;font-size:12.2px;line-height:1.7;color:var(--ink2,#5a6170)"><b style="color:var(--ink,#111)">بلا حد للجداول وبلا حساب</b> — كل شغلك على تليفونك، وتقدر تطلعه منه في أي وقت.</p>
         <button class="sai-go" id="introGo">يلا نبدأ</button>
         <button class="sai-skip" id="introSkip">شوفته قبل كده</button>
       </div>`;
@@ -2862,12 +2863,13 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 
 </script>
 <script id="v12-js">
-/* v12: XLOOKUP -> INDEX+MATCH (تحويل داخلي) */
+/* v12: XLOOKUP -> INDEX+MATCH (تحويل داخلي) + بحث عكسي (search_mode = -1) */
 (function(){
   var tries=0;
   function boot(){ if(!window.__app){ if(tries++<600) return setTimeout(boot,150); return } try{start(window.__app)}catch(e){console.error('v12',e)} }
   function start(A){
     if(window.__xlookup) return;
+    var managed={};   /* sheet!cell -> {f:formula, last:lastWrittenValue} */
     function splitTop(s){
       var out=[], d=0, q=false, cur='';
       for(var i=0;i<s.length;i++){
@@ -2881,7 +2883,24 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       if(cur.trim()!=='') out.push(cur.trim());
       return out;
     }
-    function convert(f){
+    function colIdx(s){ var n=0; s=String(s).toUpperCase(); for(var i=0;i<s.length;i++) n=n*26+(s.charCodeAt(i)-64); return n-1 }
+    function unq(s){ if(s==null) return ''; s=String(s).trim(); if(s.charAt(0)==='"'&&s.charAt(s.length-1)==='"') s=s.slice(1,-1); return s }
+    function parseRange(txt){
+      if(!txt) return null;
+      var t=String(txt).trim().replace(/\$/g,'');
+      var m=/^(?:'?([^'!]+)'?!)?([A-Za-z]+)(\d+):([A-Za-z]+)(\d+)$/.exec(t);
+      if(!m) return null;
+      return {sheet:m[1]||null, c1:colIdx(m[2]), r1:+m[3], c2:colIdx(m[4]), r2:+m[5]};
+    }
+    function sheetIndex(name){
+      var sh=A.wb.sheets||[];
+      if(name) for(var i=0;i<sh.length;i++) if(sh[i].name===name) return i;
+      return A.wb.active;
+    }
+    function gridRows(idx){
+      try{ var g=A.grid[idx]; return (g&&g.getData(false,true))||[] }catch(e){ return [] }
+    }
+    function findX(f){
       if(typeof f!=='string' || f.indexOf('=')!==0) return null;
       var m=/XLOOKUP\s*\(/i.exec(f);
       if(!m) return null;
@@ -2894,18 +2913,39 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
         else if(ch===')'){ depth--; if(depth===0) break }
       }
       if(depth!==0) return null;
-      var inner=f.slice(start,i), rest=f.slice(i+1);
-      var args=splitTop(inner);
+      return {m:m, start:start, end:i, inner:f.slice(start,i), rest:f.slice(i+1)};
+    }
+    /* يرجع {formula:'...'} للتحويل العادي، أو {reverse:args} للبحث العكسي، أو null */
+    function plan(f){
+      var x=findX(f); if(!x) return null;
+      var args=splitTop(x.inner);
       if(args.length<3) return null;
       var key=args[0], lr=args[1], rr=args[2], nf=args[3], mode=args[5];
-      var core;
-      if(mode && /^-\s*1$/.test(mode)){
-        core='LOOKUP(2,1/('+lr+'='+key+'),'+rr+')';
-      } else {
-        core='INDEX('+rr+',MATCH('+key+','+lr+',0))';
+      if(mode && /^-\s*1$/.test(mode)) return {reverse:{key:key, lr:lr, rr:rr, nf:nf}};
+      var core='INDEX('+rr+',MATCH('+key+','+lr+',0))';
+      var out=(nf!==undefined && nf!=='')?'IFERROR('+core+','+nf+')':core;
+      return {formula:f.slice(0,x.m.index)+out+x.rest};
+    }
+    function convert(f){ var p=plan(f); return p&&p.formula?p.formula:null }
+    function evalReverse(a){
+      var lr=parseRange(a.lr), rr=parseRange(a.rr);
+      if(!lr||!rr) return {ok:false};
+      var idx=sheetIndex(lr.sheet), rows=gridRows(idx);
+      if(!rows.length) return {ok:false};
+      var kv=unq(a.key), kn=Number(kv), isNum=kv!==''&&isFinite(kn);
+      for(var r=Math.min(lr.r2,rows.length);r>=lr.r1;r--){
+        var row=rows[r-1]||[];
+        var cell=row[lr.c1];
+        if(cell==null||cell==='') continue;
+        var s=String(cell).trim();
+        var hit = isNum ? (isFinite(s)&&Number(s)===kn) : (s===kv);
+        if(hit){
+          var v=(rows[r-1]||[])[rr.c1];
+          return {ok:true, value:(v==null?'':v)};
+        }
       }
-      var out = (nf!==undefined && nf!=='') ? 'IFERROR('+core+','+nf+')' : core;
-      return f.slice(0,m.index)+out+rest;
+      var nf=unq(a.nf);
+      return {ok:true, value:(nf!==''?nf:'#N/A')};
     }
     function letter(i){var s='';i=i+1;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s}
     function sweep(){
@@ -2917,19 +2957,36 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
           for(var r=0;r<sh.data.length;r++){
             var row=sh.data[r]||[];
             for(var c=0;c<row.length;c++){
-              var v=row[c];
+              var v=row[c], ref=letter(c)+(r+1), key=sh.name+'!'+ref;
               if(typeof v==='string' && /XLOOKUP\s*\(/i.test(v)){
-                var nv=convert(v);
-                if(nv){ cells[letter(c)+(r+1)]=nv; n++ }
+                var p=plan(v);
+                if(p&&p.formula){ cells[ref]=p.formula; n++ }
+                else if(p&&p.reverse){ managed[key]={f:v, last:null} }
+              } else if(managed[key] && String(v) !== String(managed[key].last)) {
+                delete managed[key];
               }
             }
           }
           if(n) A.runToolAction({type:'set_cells',sheet:sh.name,cells:cells},'XLOOKUP');
         }
+        /* البحث العكسي: بيتحسب ويتحدّث تلقائيًا */
+        var bySheet={};
+        for(var k in managed){
+          var i=k.lastIndexOf('!'), sn=k.slice(0,i), ref2=k.slice(i+1);
+          var p2=plan(managed[k].f); if(!p2||!p2.reverse) continue;
+          var res=evalReverse(p2.reverse);
+          if(!res.ok) continue;
+          if(String(res.value)===String(managed[k].last)) continue;
+          (bySheet[sn]=bySheet[sn]||{})[ref2]=res.value;
+        }
+        for(var sn2 in bySheet){
+          A.runToolAction({type:'set_cells',sheet:sn2,cells:bySheet[sn2]},'XLOOKUP عكسي');
+          for(var ref3 in bySheet[sn2]) managed[sn2+'!'+ref3].last=bySheet[sn2][ref3];
+        }
       }catch(e){}
     }
     setInterval(sweep, 1200);
-    window.__xlookup={convert:convert, sweep:sweep};
+    window.__xlookup={convert:convert, plan:plan, sweep:sweep, evalReverse:evalReverse, managed:managed};
   }
   boot();
 })();
