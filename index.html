@@ -4802,6 +4802,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     'ارسم بإصبعك أو الماوس في المربع.':'Draw with your finger or mouse in the box.'
   };
   var AR={}; Object.keys(EN).forEach(function(k){ AR[EN[k]]=k });
+  var PH={'مثال: SH-2026-001':'e.g. SH-2026-001','النص أو رقم الباركود':'text or barcode number','كلمة السر':'password','كلمة السر (٦ حروف أو أكتر)':'password (6+ characters)','تأكيد كلمة السر':'confirm password'};
+  var PH_AR={}; Object.keys(PH).forEach(function(k){ PH_AR[PH[k]]=k });
   var BOXES='#saBcBox,#saInsBox,#saCryBox,#saImgBox';
   var IDS={qBc2:['باركود','Barcode'], qIns:['إدراج','Insert'], mBc:['باركود (توليد / قراءة)','Barcode (generate / scan)'], mIns:['إدراج: موقع / توقيع / رسم','Insert: location / signature / drawing'], mCry:['🔐 تشفير بيانات الجدول','🔐 Sheet encryption']};
 
@@ -4843,6 +4845,14 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       var el=document.getElementById(id);
       if(el){ var want=label(IDS[id], mode); if(el.textContent!==want) el.textContent=want }
     });
+    var phs=document.querySelectorAll(BOXES+' input[placeholder]');
+    for(var j=0;j<phs.length;j++){
+      var el2=phs[j], cur=el2.getAttribute('placeholder')||'';
+      if(!el2.getAttribute('data-ph-ar')){ var arKey=PH_AR[cur]||(PH[cur]?cur:null); if(arKey) el2.setAttribute('data-ph-ar', arKey) }
+      var ar2=el2.getAttribute('data-ph-ar'); if(!ar2) continue;
+      var want2 = (mode==='en') ? PH[ar2] : (mode==='both' ? ar2+' / '+PH[ar2] : ar2);
+      if(want2 && el2.getAttribute('placeholder')!==want2) el2.setAttribute('placeholder', want2);
+    }
     var boxes=document.querySelectorAll(BOXES);
     for(var i=0;i<boxes.length;i++){ if(boxes[i].getAttribute('data-lang')!==mode){ walk(boxes[i], mode); boxes[i].setAttribute('data-lang', mode) } }
   }
