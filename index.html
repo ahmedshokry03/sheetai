@@ -3788,18 +3788,18 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       }
       return origSet.call(this,k,v);
     };
-    /* ---- handoff بعد فتح القفل ---- */
-    var hand=null;
-    try{ hand=sessionStorage.getItem('sheetai.handoff') }catch(e){}
-    if(hand && enc){
-      try{
-        var payload=JSON.parse(hand);
-        PROT.forEach(function(k){ if(payload[k]!=null) mem[k]=payload[k] });
-        locked=false;
-      }catch(e){}
-      try{ sessionStorage.removeItem('sheetai.handoff') }catch(e){}
-    } else if(enc){
-      locked=true;
+    if(enc) locked=true;
+    function colName(i){ var s2='', n=i+1; while(n>0){ var m=(n-1)%26; s2=String.fromCharCode(65+m)+s2; n=(n-m-1)/26 } return s2 }
+    function applyPayload(payload){
+      if(!payload||!payload.wb) return 0;
+      var obj; try{ obj=JSON.parse(payload.wb) }catch(e){ return 0 }
+      var n=0;
+      (obj.sheets||[]).forEach(function(sh){
+        var cells={}, data=sh.data||[];
+        for(var r=0;r<data.length;r++){ var row=data[r]||[]; for(var c=0;c<row.length;c++){ var v=row[c]; if(v!==''&&v!=null){ cells[colName(c)+(r+1)]=v; n++ } } }
+        if(Object.keys(cells).length){ try{ A.runToolAction({type:'set_cells', sheet:sh.name, cells:cells}, 'فتح مشفّر') }catch(e){} }
+      });
+      return n;
     }
     function toast(msg){
       var t=document.createElement('div'); t.textContent=msg;
@@ -3836,8 +3836,10 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
         }).then(function(list){
           var payload={};
           list.forEach(function(it){ if(it.txt!=null) payload[it.name]=it.txt });
-          try{ sessionStorage.setItem('sheetai.handoff', JSON.stringify(payload)) }catch(e){}
-          location.reload();
+          window.__cryptKey=k; key=k; locked=false;
+          var n=applyPayload(payload);
+          var sc=document.getElementById('saCryptScr'); if(sc) sc.remove();
+          toast('اتفتح — '+n+' خانة');
         }).catch(function(){
           err.textContent='كلمة السر غلط';
           inp.value=''; go.textContent='فتح'; inp.focus();
