@@ -4776,5 +4776,70 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 })();
 
 </script>
+<script id="v22-js">
+/* v22: اللغة — نصوص إضافاتنا (باركود / إدراج / تشفير) بتتبع لغة الواجهة */
+(function(){
+  var EN={
+    'باركود':'Barcode',
+    'باركود (توليد / قراءة)':'Barcode (generate / scan)',
+    'إدراج':'Insert',
+    'إدراج: موقع / توقيع / رسم':'Insert: location / signature / drawing',
+    '🔐 تشفير بيانات الجدول':'🔐 Sheet encryption',
+    'إغلاق':'Close',
+    'حط الباركود في الخلية':'Put barcode in cell',
+    'امسح بالكاميرا':'Scan with camera',
+    'الخلية':'Cell',
+    'اكتب النص أو الرقم، والباركود هيتحط كصورة في الخلية اللي تختارها.':'Type the text or number; the barcode goes into the cell as an image.',
+    'أو امسح باركود بالكاميرا — النتيجة هتتكتب في الخلية اللي فوق.':'Or scan a barcode with the camera; the result is written into the cell above.',
+    'الموقع':'Location',
+    'توقيع':'Signature',
+    'رسم':'Drawing',
+    'حط في الخلية':'Put in cell',
+    'امسح':'Clear',
+    'حط موقعي في الخلية':'Put my location in the cell',
+    'بيجيب موقعك الحالي ويكتبه في الخلية مع لينك خريطة.':'Takes your current location and writes it into the cell with a map link.',
+    'وقّع بإصبعك أو الماوس في المربع.':'Sign with your finger or mouse in the box.',
+    'ارسم بإصبعك أو الماوس في المربع.':'Draw with your finger or mouse in the box.'
+  };
+  var AR={}; Object.keys(EN).forEach(function(k){ AR[EN[k]]=k });
+  var BOXES='#saBcBox,#saInsBox,#saCryBox,#saImgBox';
+  var IDS={qBc2:['باركود','Barcode'], qIns:['إدراج','Insert'], mBc:['باركود (توليد / قراءة)','Barcode (generate / scan)'], mIns:['إدراج: موقع / توقيع / رسم','Insert: location / signature / drawing'], mCry:['🔐 تشفير بيانات الجدول','🔐 Sheet encryption']};
+
+  function lang(){ try{ return localStorage.getItem('uiLang')||'ar' }catch(e){ return 'ar' } }
+
+  function label(pair, mode){
+    if(mode==='en') return pair[1];
+    if(mode==='both') return pair[0]+' / '+pair[1];
+    return pair[0];
+  }
+
+  function walk(root, mode){
+    var it=document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var nodes=[], n;
+    while((n=it.nextNode())) nodes.push(n);
+    nodes.forEach(function(node){
+      var t=node.nodeValue; if(!t) return;
+      var key=t.trim(); if(!key) return;
+      var ar = AR[key]||(EN[key]?key:null);
+      if(!ar) return;
+      var next = (mode==='en') ? EN[ar] : ar;
+      if(next && t!==next) node.nodeValue = t.replace(key, next);
+    });
+  }
+
+  function apply(){
+    var mode=lang();
+    Object.keys(IDS).forEach(function(id){
+      var el=document.getElementById(id);
+      if(el){ var want=label(IDS[id], mode); if(el.textContent!==want) el.textContent=want }
+    });
+    var boxes=document.querySelectorAll(BOXES);
+    for(var i=0;i<boxes.length;i++){ if(boxes[i].getAttribute('data-lang')!==mode){ walk(boxes[i], mode); boxes[i].setAttribute('data-lang', mode) } }
+  }
+  setInterval(apply, 700);
+  window.__lang = { get:lang, apply:apply };
+})();
+
+</script>
 </body>
 </html>
