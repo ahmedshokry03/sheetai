@@ -30,6 +30,19 @@
 .sj-toast{position:fixed;inset-inline:0;bottom:88px;z-index:99995;display:flex;justify-content:center;pointer-events:none}
 .sj-toast span{background:#123c33;color:#fff;font-size:13px;padding:9px 14px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 @media(max-width:520px){.sj-grid{grid-template-columns:1fr 1fr}.sj-dlg{padding:14px 12px}}
+/* v30: help dialog + tooltips + first-run lead */
+.sj-sec{font-size:13px;font-weight:800;color:#0f3d33;margin:14px 0 6px}
+.sj-tiplist{border:1px solid #e3ece8;border-radius:12px;overflow:hidden}
+.sj-tiprow{display:flex;gap:10px;padding:9px 12px;border-bottom:1px solid #eef4f1;background:#fff}
+.sj-tiprow:last-child{border-bottom:0}
+.sj-tiprow:nth-child(even){background:#fafcfb}
+.sj-tipname{flex:0 0 132px;font-size:12.5px;font-weight:700;color:#123c33}
+.sj-tipwhy{font-size:12.5px;color:#4d605a;line-height:1.6}
+.sj-lead{margin:0 0 8px;font-size:13.5px;line-height:1.7;color:#25443b}
+.sj-lead b{color:#0f7b5f}
+.top button[data-sjtip]{position:relative}
+.top button[data-sjtip]:hover::after{content:attr(data-sjtip);position:absolute;top:calc(100% + 8px);inset-inline-start:0;background:#123c33;color:#fff;font-size:11.5px;line-height:1.5;padding:6px 9px;border-radius:9px;white-space:nowrap;z-index:99999;box-shadow:0 6px 18px rgba(0,0,0,.22);pointer-events:none}
+@media(max-width:520px){.sj-tiprow{flex-direction:column;gap:2px}.sj-tipname{flex:none}}
 
 </style>
 <script id="v26-early">
@@ -5669,6 +5682,227 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       if (boot() || tries > 120) clearInterval(iv);
     }, 250);
     document.addEventListener('DOMContentLoaded', boot);
+    window.addEventListener('load', boot);
+  }
+})();
+
+</script>
+<script id="v30-js">
+/* v30: "مش محتاج تتعلم إكسل" — plain-Egyptian explanation for every control + first-screen job start */
+(function(){
+  var TIPS = [
+    ['btnHome','يوديك لأول شاشة تختار منها شغلك من الأول.'],
+    ['btnUndo','يرجّع آخر خطوة عملتها لو غلطت.'],
+    ['btnRedo','يعيد الخطوة اللي رجّعتها بالغلط.'],
+    ['btnFind','تدوّر على كلمة في الشيت وتنطّ لها.'],
+    ['btnImport','تفتح ملف إكسل أو CSV من جهازك.'],
+    ['btnExport','تنزّل الشيت ملف إكسل على جهازك.'],
+    ['btnPrint','تطلّع الشيت PDF جاهز للطباعة.'],
+    ['btnDeck','تعمل عرض تقديمي من الجدول اللي قدامك.'],
+    ['qBc2','تعمل باركود أو تقرا باركود بالكاميرا.'],
+    ['qIns','تحط موقع أو توقيع أو رسم جوه الشيت.'],
+    ['btnTask','تضيف مهمة وتتابعها.'],
+    ['btnTools','أدوات زيادة: تنظيف، ترتيب، حسابات.'],
+    ['btnTpl','قوالب جاهزة لشغلات مختلفة.'],
+    ['sjJobsBtn','تختار شغلك ونفتحلك الجدول المناسب على طول.'],
+    ['btnDash','لوحة فيها أهم أرقامك في نظرة واحدة.'],
+    ['btnForm','تسجّل صف جديد بفورم بدل ما تكتب في الخلايا.'],
+    ['btnFilter','تشوف صفوف معينة بس (مثلاً مبيعات شهر واحد).'],
+    ['aiColBtn','تسأل المساعد يكمّل العمود ده لوحده.'],
+    ['btnTheme','تغيّر ألوان التطبيق (فاتح أو غامق).'],
+    ['btnSettings','إعدادات التطبيق.'],
+    ['btnCsv','تنزّل الشيت ملف CSV.'],
+    ['btnResetFilter','تشيل الفلتر وترجّع كل الصفوف.'],
+    ['btnRtl','تقلب اتجاه الجدول يمين/شمال.'],
+    ['btnLabels','تظهر أو تخفي حروف الأعمدة (A, B, C).'],
+    ['btnFreeze','تثبّت أول صف عشان يفضل ظاهر وانت بتنزل.'],
+    ['qTools','كل الأوامر في مكان واحد.'],
+    ['btnSend','نفّذ الأمر اللي كتبته.']
+  ];
+
+  var WORDS = [
+    ['خلية','المربع الواحد في الجدول. تقدر تكتب فيه رقم أو كلام.'],
+    ['صف','سطر أفقي: عادةً بيوصف حاجة واحدة، زي أوردر أو موظف.'],
+    ['عمود','العمود الرأسي: بيجمع نفس النوع، زي «الكمية» أو «السعر».'],
+    ['نطاق','مجموعة خلايا جنب بعض، زي B2:B10.'],
+    ['معادلة','حساب بيعمله الجدول لوحده، زي =الكمية × السعر.'],
+    ['فلتر','تخفي الصفوف اللي مش عايزها وتشوف اللي يهمك بس.'],
+    ['جدول محوري','ملخص بيجمع أرقامك (إجمالي لكل مندوب مثلاً) من غير ما تلمس حاجة.'],
+    ['تنسيق شرطي','لون بيتغيّر لوحده: أحمر لو الرقم قل، أخضر لو زاد.']
+  ];
+
+  var GROUPS = [
+    ['تبدأ منين', ['sjJobsBtn','btnHome','btnTpl','btnDash']],
+    ['الملفات والطباعة', ['btnImport','btnExport','btnCsv','btnPrint']],
+    ['تعديل في الجدول', ['btnUndo','btnRedo','btnFind','btnFilter','btnResetFilter','btnFreeze','btnRtl','btnLabels']],
+    ['حاجات زيادة', ['btnDeck','qBc2','qIns','btnTask','btnTools','aiColBtn','btnForm']],
+    ['الشكل والإعدادات', ['btnTheme','btnSettings']],
+    ['المساعد', ['qTools','btnSend']]
+  ];
+
+  function el(tag, cls, txt){ var e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; }
+  function label(id){
+    var b = document.getElementById(id);
+    if (!b) return '';
+    var t = (b.getAttribute('aria-label') || b.getAttribute('title') || b.textContent || '').trim();
+    return t.slice(0, 26);
+  }
+
+  function applyTips(){
+    TIPS.forEach(function(p){
+      var b = document.getElementById(p[0]);
+      if (!b) return;
+      if (!b.getAttribute('title')) b.setAttribute('title', p[1]);
+      b.setAttribute('data-sjtip', p[1]);
+      if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', p[1]);
+    });
+  }
+
+  var back = null;
+  function closeHelp(){ if (back) { back.remove(); back = null; } }
+
+  function openHelp(){
+    closeHelp();
+    var wrap = el('div','sj-back'); wrap.id = 'sjHelpBack';
+    var d = el('div','sj-dlg');
+    var h = el('div','sj-h');
+    h.appendChild(el('div','sj-t','الأزرار دي بتعمل إيه؟'));
+    var x = el('button','sj-x','إغلاق'); x.type='button'; x.onclick = closeHelp; h.appendChild(x);
+    d.appendChild(h);
+    d.appendChild(el('p','sj-sub','كل زرار وجملة واحدة تقولك بيعمل إيه. مفيش حاجة اسمها لازم تكون عارف إكسل.'));
+
+    GROUPS.forEach(function(g){
+      d.appendChild(el('div','sj-sec', g[0]));
+      var list = el('div','sj-tiplist');
+      g[1].forEach(function(id){
+        var sentence = (TIPS.filter(function(p){ return p[0] === id; })[0] || [])[1];
+        if (!sentence) return;
+        var row = el('div','sj-tiprow');
+        row.appendChild(el('div','sj-tipname', label(id) || id));
+        row.appendChild(el('div','sj-tipwhy', sentence));
+        list.appendChild(row);
+      });
+      d.appendChild(list);
+    });
+
+    d.appendChild(el('div','sj-sec','كلمات هتلاقيها في إكسل — معناها بالبلدي'));
+    var wl = el('div','sj-tiplist');
+    WORDS.forEach(function(w){
+      var row = el('div','sj-tiprow');
+      row.appendChild(el('div','sj-tipname', w[0]));
+      row.appendChild(el('div','sj-tipwhy', w[1]));
+      wl.appendChild(row);
+    });
+    d.appendChild(wl);
+
+    wrap.appendChild(d);
+    wrap.onclick = function(e){ if (e.target === wrap) closeHelp(); };
+    document.body.appendChild(wrap);
+    back = wrap;
+  }
+
+  function addHelpButton(){
+    if (document.getElementById('sjHelpBtn')) return;
+    var tpl = document.getElementById('btnTpl');
+    if (!tpl || !tpl.parentElement) return;
+    var b = tpl.cloneNode(true);
+    b.id = 'sjHelpBtn';
+    b.removeAttribute('data-act');
+    b.textContent = '؟ شرح';
+    b.title = 'شرح كل زرار بجملة واحدة';
+    b.setAttribute('data-sjtip','شرح كل زرار بجملة واحدة.');
+    b.addEventListener('click', function(ev){ ev.preventDefault(); ev.stopPropagation(); openHelp(); });
+    tpl.parentElement.insertBefore(b, tpl.nextSibling);
+  }
+
+  function fixFirstRun(){
+    var fr = document.getElementById('firstRun');
+    if (!fr || fr.querySelector('.sj-lead')) return;
+    var lead = el('p','sj-lead');
+    lead.innerHTML = 'مش محتاج تعرف إكسل خالص. <b>اختار شغلك</b> وهنفتحلك جدول جاهز بأعمدته وحساباته، وبعدها غيّر الأرقام بس.';
+    var line = fr.querySelector('.fr-line');
+    if (line) fr.insertBefore(lead, line); else fr.insertBefore(lead, fr.firstChild);
+  }
+
+  function boot(){
+    var A = window.__app;
+    if (!A || !A.TEMPLATES) return false;
+    applyTips(); addHelpButton(); fixFirstRun();
+    var iv = setInterval(function(){ applyTips(); addHelpButton(); fixFirstRun(); }, 1500);
+    setTimeout(function(){ clearInterval(iv); }, 30000);
+    window.sheetai = window.sheetai || {};
+    window.sheetai.help = { open: openHelp, close: closeHelp, tips: TIPS, words: WORDS };
+    return true;
+  }
+  if (!boot()) {
+    var n = 0, iv = setInterval(function(){ n++; if (boot() || n > 120) clearInterval(iv); }, 250);
+    window.addEventListener('load', boot);
+  }
+})();
+
+</script>
+<script id="v31-js">
+/* v31: auto-fit column widths so no header is cut with dots (all templates) */
+(function(){
+  function autofit(){
+    var A = window.__app;
+    if (!A || !A.grid || !A.wb) return false;
+    var g = A.grid[A.wb.active];
+    if (!g || !g.getData || !g.setWidth) return false;
+    var d = g.getData(false, true) || [];
+    var nCols = (d[0] || []).length;
+    for (var c = 0; c < nCols; c++) {
+      var max = 0;
+      for (var r = 0; r < Math.min(d.length, 14); r++) {
+        var v = (d[r] || [])[c];
+        if (v === null || v === undefined) continue;
+        var s = String(v).trim();
+        if (!s) continue;
+        var len = s.length + (r === 0 ? 4 : 0);
+        if (len > max) max = len;
+      }
+      if (!max) continue;
+      var w = Math.min(268, Math.max(96, Math.round(max * 8.2) + 26));
+      try { g.setWidth(c, w); } catch (e) {}
+    }
+    return true;
+  }
+
+  function boot(){
+    var A = window.__app;
+    if (!A || !A.addTemplate) return false;
+    if (!A.__sjFitWrapped) {
+      var orig = A.addTemplate.bind(A);
+      A.addTemplate = function(id){
+        var out = orig(id);
+        setTimeout(autofit, 300);
+        setTimeout(autofit, 900);
+        return out;
+      };
+      A.__sjFitWrapped = true;
+    }
+    var seen = {};
+    var tabs = document.querySelector('.jtabs-headers');
+    if (tabs && !tabs.__sjObs) {
+      var t = null;
+      var mo = new MutationObserver(function(){
+        clearTimeout(t);
+        t = setTimeout(function(){
+          var name = (A.wb && A.wb.sheets[A.wb.active]) ? A.wb.sheets[A.wb.active].name : '';
+          if (!name || seen[name]) return;
+          seen[name] = 1;
+          autofit();
+        }, 450);
+      });
+      mo.observe(tabs, { childList: true, subtree: true, characterData: true });
+      tabs.__sjObs = mo;
+    }
+    window.sheetai = window.sheetai || {};
+    window.sheetai.autofit = autofit;
+    return true;
+  }
+  if (!boot()) {
+    var n = 0, iv = setInterval(function(){ n++; if (boot() || n > 120) clearInterval(iv); }, 250);
     window.addEventListener('load', boot);
   }
 })();
