@@ -4473,6 +4473,26 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       document.body.appendChild(t); setTimeout(function(){ t.remove() },3200);
     }
 
+    function loopFrom(vid, cell, onDone){
+      var cv=document.createElement('canvas'), cx=cv.getContext('2d',{willReadFrequently:true});
+      var det=null;
+      if('BarcodeDetector' in window){ try{ det=new window.BarcodeDetector() }catch(e){ det=null } }
+      var timer=setInterval(async function(){
+        if(!vid.videoWidth) return;
+        cv.width=vid.videoWidth; cv.height=vid.videoHeight;
+        cx.drawImage(vid,0,0,cv.width,cv.height);
+        var got=null;
+        if(det){ try{ var res=await det.detect(cv); if(res&&res.length) got=res[0].rawValue }catch(e){} }
+        if(!got) got=decodeCanvas(cv);
+        if(got){
+          clearInterval(timer);
+          try{ A.grid[A.wb.active].setValue(cell, got) }catch(e){}
+          onDone(got);
+        }
+      }, 350);
+      return function(){ clearInterval(timer) };
+    }
+
     function putInCell(cell, text){
       var r=render(text,{module:2,height:90});
       try{ window.__img.insert(cell, r.dataUrl) }catch(e){ toast('مش عارف أحط الصورة في '+cell); return null }
@@ -4500,9 +4520,9 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       document.body.appendChild(w);
       w.onclick=function(e){ if(e.target===w){ stopCam(); w.remove() } };
       var vid=w.querySelector('#saBcVid'), msg=w.querySelector('#saBcMsg');
-      var stream=null, timer=null, det=null;
+      var stream=null, timer=null, stopLoop=null;
 
-      function stopCam(){ if(timer){ clearInterval(timer); timer=null } if(stream){ stream.getTracks().forEach(function(t){t.stop()}); stream=null } vid.style.display='none' }
+      function stopCam(){ if(stopLoop){ try{ stopLoop() }catch(e){} stopLoop=null } if(stream){ stream.getTracks().forEach(function(t){t.stop()}); stream=null } vid.style.display='none' }
       w.querySelector('#saBcClose').onclick=function(){ stopCam(); w.remove() };
 
       w.querySelector('#saBcGo').onclick=function(){
@@ -4521,23 +4541,12 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
           stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});
           vid.srcObject=stream; vid.style.display='block'; await vid.play();
           msg.textContent='وجّه الكاميرا ناحية الباركود';
-          var cv=document.createElement('canvas'), cx=cv.getContext('2d',{willReadFrequently:true});
-          if('BarcodeDetector' in window){ try{ det=new window.BarcodeDetector() }catch(e){ det=null } }
-          timer=setInterval(async function(){
-            if(!vid.videoWidth) return;
-            cv.width=vid.videoWidth; cv.height=vid.videoHeight;
-            cx.drawImage(vid,0,0,cv.width,cv.height);
-            var got=null;
-            if(det){ try{ var res=await det.detect(cv); if(res&&res.length) got=res[0].rawValue }catch(e){} }
-            if(!got) got=decodeCanvas(cv);
-            if(got){
-              stopCam();
-              var cell=(w.querySelector('#saBcCell').value||lastCell).trim().toUpperCase();
-              try{ A.grid[A.wb.active].setValue(cell, got) }catch(e){}
-              msg.style.color='#0b6b57'; msg.textContent='اتقرأ: '+got+' — اتحط في '+cell;
-              toast('باركود اتقرأ: '+got);
-            }
-          }, 350);
+          var cell0=(w.querySelector('#saBcCell').value||lastCell).trim().toUpperCase();
+          stopLoop=loopFrom(vid, cell0, function(got){
+            stopCam();
+            msg.style.color='#0b6b57'; msg.textContent='اتقرأ: '+got+' — اتحط في '+cell0;
+            toast('باركود اتقرأ: '+got);
+          });
         }catch(e){
           msg.style.color='#b3261e';
           msg.textContent = (e&&e.name==='NotAllowedError') ? 'محتاج إذن الكاميرا من المتصفح عشان تقرأ باركود.' : 'الكاميرا مش متاحة على الجهاز ده — تقدر تولّد باركود وتقراه بكاميرا الموبايل.';
@@ -4575,6 +4584,17 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       encode:function(t){ return encode39(t).widths.join('') },
       decodeCanvas:decodeCanvas,
       insert:function(cell,text){ var r=putInCell(cell,text); return r?r.dataUrl:null },
+      testScan:function(canvasEl, cell, ms){
+        return new Promise(function(res){
+          var v=document.createElement('video'); v.muted=true; v.playsInline=true;
+          v.srcObject=canvasEl.captureStream(10);
+          var done=false, stop=null;
+          v.play().then(function(){
+            stop=loopFrom(v, cell, function(txt){ done=true; if(stop) stop(); res({ok:true, text:txt, cell:cell}) });
+            setTimeout(function(){ if(!done){ if(stop) stop(); res({ok:false, cell:cell}) } }, ms||6000);
+          }).catch(function(e){ res({ok:false, err:String(e&&e.name||e)}) });
+        });
+      },
       selfTest:function(text){
         var r=render(text,{module:3,height:90,showText:false});
         var back=decodeCanvas(r.cv);
