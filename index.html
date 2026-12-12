@@ -4812,9 +4812,10 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     try{
       var b=document.getElementById('btnHome')||document.getElementById('btnExport');
       if(!b) return 'ar';
-      var t=(b.textContent||'').trim();
-      if(t.indexOf('/')>=0) return 'both';
-      if(/^[A-Za-z]/.test(t)) return 'en';
+      var t=(b.textContent||'');
+      var latin=/[A-Za-z]/.test(t);
+      if(latin && t.indexOf('/')>=0) return 'both';
+      if(latin) return 'en';
       return 'ar';
     }catch(e){ return 'ar' }
   }
