@@ -2196,5 +2196,186 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 })();
 
 </script>
+<script id="v5-js">
+/* v5: مشاركة كصورة + تدقيق الجدول + إحصاء عمود */
+(function(){
+  var tries=0;
+  function boot(){ if(!window.__app||!window.__ai){ if(tries++<600) return setTimeout(boot,150); return } try{start(window.__app)}catch(e){console.error('v5',e)} }
+  function start(A){
+  var panel=document.getElementById('aiPanel'); if(!panel) return;
+  function $(s,r){return (r||document).querySelector(s)}
+  function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
+  function letter(i){var s='';i=i+1;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s}
+  function colIdx(l){var s=0;l=String(l).toUpperCase();for(var i=0;i<l.length;i++)s=s*26+(l.charCodeAt(i)-64);return s-1}
+  function sheet(){try{return A.wb.sheets[A.wb.active]}catch(e){return null}}
+  function lastRow(){var sh=sheet();if(!sh)return 1;var n=0;for(var r=0;r<sh.data.length;r++){var row=sh.data[r]||[];for(var c=0;c<row.length;c++){if(row[c]!==''&&row[c]!=null)n=r+1}}return Math.max(n,1)}
+  function lastCol(){var sh=sheet();if(!sh)return 0;var lr=lastRow(),m=0;for(var r=0;r<lr;r++){var row=sh.data[r]||[];for(var c=0;c<row.length;c++){if(row[c]!==''&&row[c]!=null&&m<c+1)m=c+1}}return m}
+  function val(r,c){var sh=sheet();var row=(sh.data[r]||[]);var v=row[c];return v==null?'':String(v)}
+
+  /* ---------- UI ---------- */
+  var sec=el('div');
+  sec.innerHTML=`
+    <div class="sec" style="margin-top:2px">أدوات سريعة</div>
+    <div class="tpl" id="qTools">
+      <button data-q="share">📤 مشاركة كصورة</button>
+      <button data-q="audit">🔍 تدقيق الجدول</button>
+      <button data-q="stats">Σ إحصاء العمود</button>
+    </div>
+    <div id="qOut" style="display:none;margin-top:9px;border:1px solid var(--line,#e0e0e0);border-radius:10px;padding:9px 10px;font-size:12.6px;line-height:1.75;color:var(--ink2,#444)"></div>`;
+  var body=panel.querySelector('.tpl');
+  if(body && body.parentElement) body.parentElement.insertBefore(sec, body);
+  var out=document.getElementById('qOut');
+  function show(html){ out.style.display='block'; out.innerHTML=html }
+
+  /* ---------- 1) share as image ---------- */
+  function drawTable(){
+    var lr=lastRow(), mc=lastCol();
+    if(lr<1||mc<1) return null;
+    var rows=Math.min(lr,60), cols=Math.min(mc,8);
+    var W=[], i, r;
+    for(i=0;i<cols;i++){
+      var len=0;
+      for(r=0;r<rows;r++){ var v=val(r,i); if(v.length>len) len=v.length }
+      W.push(Math.min(200, Math.max(80, Math.round(len*8.2)+18)));
+    }
+    var total=W.reduce(function(a,b){return a+b},0)+56;
+    var RH=34, pad=14;
+    var cw=total+pad*2, ch=rows*RH+pad*2+40;
+    var cv=document.createElement('canvas');
+    var dpr=Math.min(2, window.devicePixelRatio||1);
+    cv.width=cw*dpr; cv.height=ch*dpr;
+    var x=cv.getContext('2d');
+    x.scale(dpr,dpr);
+    x.fillStyle='#ffffff'; x.fillRect(0,0,cw,ch);
+    x.direction='rtl'; x.textBaseline='middle';
+    var y=pad+14;
+    x.fillStyle='#0b3f34'; x.textAlign='right'; x.font='bold 15px system-ui,-apple-system,"Segoe UI",sans-serif';
+    x.fillText('شيت AI', cw-pad, y);
+    x.font='11px system-ui,sans-serif'; x.fillStyle='#6b7280';
+    x.fillText(new Date().toLocaleDateString('ar-EG'), pad, y);
+    y=pad+40;
+    var xs=[];
+    var startX=cw-pad;
+    for(i=0;i<cols;i++){ xs.push(startX); startX-=W[i] }
+    x.fillStyle='#0b6b57'; x.fillRect(pad-4, y-4, cw-2*pad+8, RH);
+    x.fillStyle='#ffffff'; x.font='bold 12.5px system-ui,sans-serif';
+    for(i=0;i<cols;i++){ var t=val(0,i)||letter(i); x.fillText(t.slice(0,18), xs[i]-6, y+RH/2-4) }
+    y+=RH;
+    for(r=1;r<rows;r++){
+      if(r%2===0){ x.fillStyle='#f6f8f7'; x.fillRect(pad-4, y-4, cw-2*pad+8, RH) }
+      x.fillStyle='#16181d'; x.font='12.5px system-ui,sans-serif';
+      for(i=0;i<cols;i++){
+        var v=val(r,i); if(!v) continue;
+        var maxc=Math.floor((W[i]-12)/7.2);
+        if(v.length>maxc) v=v.slice(0,maxc-1)+'…';
+        x.fillText(v, xs[i]-6, y+RH/2-4);
+      }
+      y+=RH;
+    }
+    x.strokeStyle='#e3e7e5'; x.lineWidth=1;
+    for(i=0;i<cols;i++){ x.beginPath(); x.moveTo(xs[i]-W[i], pad+30); x.lineTo(xs[i]-W[i], y); x.stroke() }
+    return cv;
+  }
+  function shareImage(){
+    var cv=drawTable();
+    if(!cv){ show('مفيش بيانات تتصوّر.'); return }
+    cv.toBlob(async function(b){
+      if(!b){ show('مش قدرت أعمل الصورة.'); return }
+      var f;
+      try{ f=new File([b],'sheet.png',{type:'image/png'}) }catch(e){ f=null }
+      if(f && navigator.canShare && navigator.canShare({files:[f]})){
+        try{ await navigator.share({files:[f], title:'جدولي'}); show('تم فتح المشاركة.'); return }catch(e){ if(e && e.name==='AbortError'){ show('اتلغت المشاركة.'); return } }
+      }
+      var a=document.createElement('a');
+      a.href=URL.createObjectURL(b); a.download='sheet.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      show('نزلت الصورة على جهازك — تقدر تبعتها على واتساب من المعرض.');
+    },'image/png');
+  }
+
+  /* ---------- 2) audit ---------- */
+  function audit(){
+    var lr=lastRow(), mc=lastCol();
+    if(lr<2||mc<1){ show('مفيش بيانات كفاية للتدقيق.'); return }
+    var empty=0, textNum=0, seen={}, dup=0, cells=0;
+    for(var r=1;r<lr;r++){
+      var key=[];
+      for(var c=0;c<mc;c++){
+        cells++;
+        var v=val(r,c).trim();
+        if(!v){ empty++; continue }
+        key.push(v);
+        if(/^[٠-٩\d]{3,}$/.test(v)||/^0\d+$/.test(v)) textNum++;
+      }
+      if(key.length){
+        var k=key.join('|');
+        if(seen[k]) dup++; else seen[k]=1;
+      }
+    }
+    var html='<b>تدقيق سريع:</b> '+ (lr-1) +' صف × '+mc+' عمود<br>';
+    html+='• خلايا فاضية: <b>'+empty+'</b> من '+cells+'<br>';
+    html+='• صفوف مكرّرة: <b>'+dup+'</b><br>';
+    html+='• أرقام متخزنة كنص (بتبوّظ الجمع): <b>'+textNum+'</b>';
+    html+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">';
+    if(empty) html+='<button data-fix="blanks" style="font-family:inherit;font-size:12px;font-weight:800;padding:7px 11px;border-radius:99px;border:1px solid var(--line,#d8d8d8);background:transparent;color:var(--ink,#111)">املا الفراغات</button>';
+    if(dup) html+='<button data-fix="dups" style="font-family:inherit;font-size:12px;font-weight:800;padding:7px 11px;border-radius:99px;border:1px solid var(--line,#d8d8d8);background:transparent;color:var(--ink,#111)">شيل الصفوف المكرّرة</button>';
+    if(textNum) html+='<button data-fix="nums" style="font-family:inherit;font-size:12px;font-weight:800;padding:7px 11px;border-radius:99px;border:1px solid var(--line,#d8d8d8);background:transparent;color:var(--ink,#111)">حوّل الأرقام لأرقام</button>';
+    html+='</div>';
+    show(html);
+    Array.prototype.forEach.call(out.querySelectorAll('[data-fix]'),function(b){
+      b.onclick=function(){
+        var f=b.dataset.fix;
+        try{
+          if(f==='blanks') A.runToolAction({type:'fill_blanks'},'املا الفراغات');
+          else if(f==='dups') A.runToolAction({type:'remove_duplicates'},'شيل المكرر');
+          else if(f==='nums') A.runToolAction({type:'to_number'},'الأرقام كنصوص');
+          b.disabled=true; b.style.opacity='.5';
+          show('اتنفذ. دوس «تدقيق» تاني عشان تشوف النتيجة.');
+        }catch(e){ show('مش قدرت أنفّذ: '+(e&&e.message?e.message:e)) }
+      };
+    });
+  }
+
+  /* ---------- 3) column stats ---------- */
+  function stats(){
+    var sel=document.getElementById('aiCol');
+    var col=sel?sel.value:'A';
+    if(!col){ show('اختار عمود الأول من فوق.'); return }
+    var ci=colIdx(col), lr=lastRow(), nums=[], filled=0, txt=0;
+    for(var r=1;r<lr;r++){
+      var v=val(r,ci).trim();
+      if(!v) continue;
+      filled++;
+      var n=Number(v.replace(/,/g,'').replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}));
+      if(!isNaN(n)&&v.replace(/[,\d.٠-٩-]/g,'')==='') nums.push(n); else txt++;
+    }
+    if(!filled){ show('العمود '+col+' فاضي.'); return }
+    var html='<b>إحصاء العمود '+col+':</b> '+filled+' خلية مليانة ('+nums.length+' رقم، '+txt+' نص)<br>';
+    if(nums.length){
+      var sum=nums.reduce(function(a,b){return a+b},0);
+      var mx=Math.max.apply(null,nums), mn=Math.min.apply(null,nums);
+      var avg=sum/nums.length;
+      var f=function(x){return (Math.round(x*100)/100).toLocaleString('ar-EG')};
+      html+='• المجموع: <b>'+f(sum)+'</b><br>• المتوسط: <b>'+f(avg)+'</b><br>• الأقل: '+f(mn)+' · الأكبر: '+f(mx);
+    } else {
+      html+='مفيش أرقام في العمود ده.';
+    }
+    show(html);
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('#qTools button'),function(b){
+    b.onclick=function(){
+      var q=b.dataset.q;
+      if(q==='share') shareImage();
+      else if(q==='audit') audit();
+      else stats();
+    };
+  });
+  window.__tools5={share:shareImage,audit:audit,stats:stats};
+  }
+  boot();
+})();
+
+</script>
 </body>
 </html>
