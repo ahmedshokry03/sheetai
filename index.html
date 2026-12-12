@@ -2033,6 +2033,13 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 
   function prog(i,n,txt){var p=$('#aiProg',w);p.classList.add('on');$('i',p).style.width=Math.round(i/n*100)+'%';$('#aiStat',w).textContent=txt}
 
+  function shiftF(f,fromRow,toRow){
+    var d=toRow-fromRow;
+    return String(f).replace(/(\$?)([A-Z]{1,3})(\$?)(\d+)/g,function(m,c1,c2,c3,row){
+      if(c3) return m;
+      return c1+c2+(parseInt(row,10)+d);
+    });
+  }
   async function runFill(){
     if(busy)return;
     var col=$('#aiCol',w).value, instr=$('#aiInstr',w).value.trim();
@@ -2045,8 +2052,10 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     try{
       if(mode==='formula'){
         prog(1,1,'بملا العمود '+col+'…');
-        A.runToolAction({type:'fill_column',column:col,formula:instr},'املا العمود '+col);
-        prog(1,1,'تم: مليت العمود '+col+' من صف '+first+' لـ '+last+'.');
+        var cells={};
+        for(var rr=first;rr<=last;rr++) cells[col+rr]=shiftF(instr,first,rr);
+        A.runToolAction({type:'set_cells',cells:cells},'املا العمود '+col);
+        prog(1,1,'تم: مليت '+col+first+' لـ '+col+last+'.');
       } else {
         var n=last-first+1, ok=0, fail=0;
         for(var r=first;r<=last;r++){
@@ -2054,10 +2063,14 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
           prog(r-first,n,'صف '+r+' من '+last+'…');
           try{
             await A.runCommand('الصف رقم '+r+' بس: '+instr+' — الناتج يتحط في الخلية '+col+r+' فقط. متلمسش أي خلية تانية.');
+            var ci=colIdx(col), got='';
+            try{got=String((A.wb.sheets[A.wb.active].data[r-1]||[])[ci]==null?'':(A.wb.sheets[A.wb.active].data[r-1]||[])[ci])}catch(e){}
+            if(!got.trim()&&ok===0){fail=-1;break}
             ok++;
           }catch(e){fail++}
         }
-        prog(n,n,'خلصت: '+ok+' صف'+(fail?(' · '+fail+' فشل'):'')+'. لو النتيجة غلط دوس تراجع.');
+        if(fail===-1) prog(0,n,'الذكاء الاصطناعي مردّش بأي كتابة. فعّله من ⚙️ الإعدادات، أو استخدم «معادلة سريعة».');
+        else prog(n,n,'خلصت: '+ok+' صف'+(fail?(' · '+fail+' فشل'):'')+'. لو النتيجة غلط دوس تراجع.');
       }
     }catch(e){$('#aiStat',w).textContent='حصل خطأ: '+(e&&e.message?e.message:'مش معروف')}
     busy=false;go.disabled=false;sp.classList.remove('on');
@@ -2067,24 +2080,31 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 
   /* ---------- templates ---------- */
   var TPL={
-    exp:{label:'مصاريف البيت الشهرية',cells:{A1:'التاريخ',B1:'البند',C1:'المبلغ (ج.م)',D1:'ملاحظات',
-      A2:'2026-12-01',B2:'إيجار',C2:'4500',D2:'شهري',
-      A3:'2026-12-03',B3:'كهربا',C3:'320',D3:'',
-      A4:'2026-12-05',B4:'سوبر ماركت',C4:'1850',D4:'أسبوعي'}},
-    farm:{label:'سجل المزرعة',cells:{A1:'التاريخ',B1:'العملية',C1:'ملاحظات',
-      A2:'2026-12-01',B2:'ري',C2:'ساعتين',
-      A3:'2026-12-02',B3:'تسميد',C3:'سماد يوريا 25 كجم',
-      A4:'2026-12-04',B4:'رش',C4:'مبيد حشري'}},
-    att:{label:'حضور العمال',cells:{A1:'الاسم',B1:'اليوم',C1:'حضور',D1:'ملاحظة',
-      A2:'محمد',B2:'2026-12-01',C2:'حاضر',D2:'',
-      A3:'أحمد',B3:'2026-12-01',C3:'غايب',D3:'إذن',
-      A4:'سيد',B4:'2026-12-01',C4:'حاضر',D4:'متأخر ساعة'}}
+    exp:{label:'مصاريف البيت الشهرية',head:['التاريخ','البند','المبلغ (ج.م)','ملاحظات'],rows:[
+      ['2026-12-01','إيجار','4500','شهري'],
+      ['2026-12-03','كهربا','320',''],
+      ['2026-12-05','سوبر ماركت','1850','أسبوعي']]},
+    farm:{label:'سجل المزرعة',head:['التاريخ','العملية','ملاحظات'],rows:[
+      ['2026-12-01','ري','ساعتين'],
+      ['2026-12-02','تسميد','سماد يوريا 25 كجم'],
+      ['2026-12-04','رش','مبيد حشري']]},
+    att:{label:'حضور العمال',head:['الاسم','اليوم','حضور','ملاحظة'],rows:[
+      ['محمد','2026-12-01','حاضر',''],
+      ['أحمد','2026-12-01','غايب','إذن'],
+      ['سيد','2026-12-01','حاضر','متأخر ساعة']]}
   };
   function applyTpl(k){
     var t=TPL[k]; if(!t)return;
-    if(lastRow()>1 && !confirm('الشيت فيه بيانات. أستبدلها بالقالب «'+t.label+'»؟'))return;
     try{
-      A.runToolAction({type:'set_cells',cells:t.cells},'قالب: '+t.label);
+      var empty = lastRow()<=1;
+      if(empty){
+        var cells={};
+        t.head.forEach(function(h,i){cells[letter(i)+'1']=h});
+        t.rows.forEach(function(row,ri){row.forEach(function(v,ci){if(v!=='')cells[letter(ci)+(ri+2)]=v})});
+        A.runToolAction({type:'set_cells',cells:cells},'قالب: '+t.label);
+      }else{
+        A.runToolAction({type:'new_sheet',name:t.label,data:[t.head].concat(t.rows)},'قالب: '+t.label);
+      }
       w.classList.remove('on');
       try{document.querySelector('#sheet')&&document.querySelector('#sheet').scrollIntoView({block:'nearest'})}catch(e){}
     }catch(e){$('#aiStat',w).textContent='مش قدرت أطبّق القالب: '+(e&&e.message?e.message:e)}
@@ -2092,12 +2112,18 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   Array.prototype.forEach.call(w.querySelectorAll('.tpl button'),function(b){b.onclick=function(){applyTpl(b.dataset.t)}});
 
   /* ---------- entry points ---------- */
-  var bar=document.getElementById('mobbar');
-  if(bar){
-    var b=el('button','ibtn', '<span aria-hidden="true">✨</span>');
-    b.id='aiColBtn'; b.title='املا عمود'; b.type='button'; b.onclick=open;
-    bar.insertBefore(b, bar.children[1]||null);
-  }
+  (function addBar(t){
+    var bar=document.getElementById('mobbar');
+    if(bar){
+      if(!document.getElementById('aiColBtn')){
+        var b=el('button','ibtn', '<span aria-hidden="true">✨</span>');
+        b.id='aiColBtn'; b.title='املا عمود'; b.type='button'; b.onclick=open;
+        bar.insertBefore(b, bar.children[1]||null);
+      }
+      return;
+    }
+    if(t<80) setTimeout(function(){addBar(t+1)},150);
+  })(0);
   var menu=document.querySelector('.top .menu');
   if(menu){
     var m=el('button','lb'); m.type='button'; m.textContent='✨ املا عمود بالذكاء الاصطناعي'; m.onclick=function(e){e.preventDefault();e.stopPropagation();menu.classList.remove('on');open()};
