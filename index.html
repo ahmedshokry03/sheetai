@@ -3283,5 +3283,230 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 })();
 
 </script>
+<script id="v15-js">
+/* v15: حقن الصور في ملف الإكسل المصدَّر (xl/media + drawing) */
+(function(){
+  var tries=0;
+  function boot(){ if(!window.__app){ if(tries++<600) return setTimeout(boot,150); return } try{start(window.__app)}catch(e){console.error('v15',e)} }
+  function start(A){
+    if(window.__xlsxImg) return;
+    var enc=new TextEncoder(), dec=new TextDecoder();
+    var crcTable=(function(){var t=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0}return t})();
+    function crc32(u8){var c=0xFFFFFFFF;for(var i=0;i<u8.length;i++)c=crcTable[(c^u8[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+    function parseZip(buf){
+      var u8=new Uint8Array(buf), dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);
+      var eocd=-1;
+      for(var i=u8.length-22;i>=Math.max(0,u8.length-66000);i--){ if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break } }
+      if(eocd<0) return null;
+      var count=dv.getUint16(eocd+10,true), cdOff=dv.getUint32(eocd+16,true);
+      var out=[], p=cdOff;
+      for(var n=0;n<count;n++){
+        if(dv.getUint32(p,true)!==0x02014b50) break;
+        var nameLen=dv.getUint16(p+28,true), extraLen=dv.getUint16(p+30,true), cmtLen=dv.getUint16(p+32,true);
+        var name=dec.decode(u8.subarray(p+46,p+46+nameLen));
+        var lho=dv.getUint32(p+42,true);
+        var lnameLen=dv.getUint16(lho+26,true), lextraLen=dv.getUint16(lho+28,true);
+        var compSize=dv.getUint32(p+20,true);
+        var dataStart=lho+30+lnameLen+lextraLen;
+        out.push({name:name, method:dv.getUint16(p+10,true), crc:dv.getUint32(p+16,true),
+          compSize:compSize, size:dv.getUint32(p+24,true), data:u8.subarray(dataStart, dataStart+compSize)});
+        p+=46+nameLen+extraLen+cmtLen;
+      }
+      return out;
+    }
+    async function inflate(u8, method){
+      if(method===0) return u8;
+      var ds=new DecompressionStream('deflate-raw');
+      var s=new Blob([u8]).stream().pipeThrough(ds);
+      return new Uint8Array(await new Response(s).arrayBuffer());
+    }
+    async function deflate(u8){
+      try{
+        var cs=new CompressionStream('deflate-raw');
+        var s=new Blob([u8]).stream().pipeThrough(cs);
+        return new Uint8Array(await new Response(s).arrayBuffer());
+      }catch(e){ return null }
+    }
+    function writeZip(entries){
+      var parts=[], central=[], offset=0;
+      entries.forEach(function(e){
+        var nb=enc.encode(e.name), data=e.data;
+        var lh=new Uint8Array(30+nb.length), dv=new DataView(lh.buffer);
+        dv.setUint32(0,0x04034b50,true); dv.setUint16(4,20,true); dv.setUint16(6,0,true);
+        dv.setUint16(8,e.method,true); dv.setUint16(10,0,true); dv.setUint16(12,0,true);
+        dv.setUint32(14,e.crc,true); dv.setUint32(18,e.compSize,true); dv.setUint32(22,e.size,true);
+        dv.setUint16(26,nb.length,true); dv.setUint16(28,0,true);
+        lh.set(nb,30); parts.push(lh,data);
+        var ch=new Uint8Array(46+nb.length), cv=new DataView(ch.buffer);
+        cv.setUint32(0,0x02014b50,true); cv.setUint16(4,20,true); cv.setUint16(6,20,true);
+        cv.setUint16(8,0,true); cv.setUint16(10,e.method,true); cv.setUint16(12,0,true); cv.setUint16(14,0,true);
+        cv.setUint32(16,e.crc,true); cv.setUint32(20,e.compSize,true); cv.setUint32(24,e.size,true);
+        cv.setUint16(28,nb.length,true); cv.setUint16(30,0,true); cv.setUint16(32,0,true);
+        cv.setUint16(34,0,true); cv.setUint16(36,0,true); cv.setUint32(38,0,true); cv.setUint32(42,offset,true);
+        ch.set(nb,46); central.push(ch);
+        offset+=lh.length+data.length;
+      });
+      var cdSize=0; central.forEach(function(c){cdSize+=c.length});
+      var eo=new Uint8Array(22), ev=new DataView(eo.buffer);
+      ev.setUint32(0,0x06054b50,true); ev.setUint16(8,entries.length,true); ev.setUint16(10,entries.length,true);
+      ev.setUint32(12,cdSize,true); ev.setUint32(16,offset,true);
+      var all=parts.concat(central); all.push(eo);
+      var total=0; all.forEach(function(x){total+=x.length});
+      var res=new Uint8Array(total), pos=0;
+      all.forEach(function(x){ res.set(x,pos); pos+=x.length });
+      return res;
+    }
+    function dataUrlToBytes(u){
+      var m=/^data:([^;]+);base64,(.*)$/.exec(u); if(!m) return null;
+      var bin=atob(m[2]), arr=new Uint8Array(bin.length);
+      for(var i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+      return {mime:m[1], bytes:arr};
+    }
+    function colName(i){ var s='', n=i+1; while(n>0){ var m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=(n-m-1)/26 } return s }
+    function refToRC(ref){
+      var m=/^([A-Z]+)(\d+)$/.exec(ref); if(!m) return null;
+      var c=0; for(var i=0;i<m[1].length;i++) c=c*26+(m[1].charCodeAt(i)-64);
+      return {c:c-1, r:parseInt(m[2],10)-1};
+    }
+    function drawingXml(list){
+      var out='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+        '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">';
+      list.forEach(function(it, i){
+        var rc=refToRC(it.ref)||{c:0,r:0};
+        var cx=Math.round(96*9525), cy=Math.round(72*9525);
+        out+='<xdr:twoCellAnchor editAs="oneCell">'+
+          '<xdr:from><xdr:col>'+rc.c+'</xdr:col><xdr:colOff>9525</xdr:colOff><xdr:row>'+rc.r+'</xdr:row><xdr:rowOff>9525</xdr:rowOff></xdr:from>'+
+          '<xdr:to><xdr:col>'+(rc.c+1)+'</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>'+(rc.r+1)+'</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>'+
+          '<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="'+(i+2)+'" name="صورة '+(i+1)+'"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>'+
+          '<xdr:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="rId'+(i+1)+'"/>'+
+          '<a:stretch><a:fillRect/></a:stretch></xdr:blipFill>'+
+          '<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm>'+
+          '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:twoCellAnchor>';
+      });
+      out+='</xdr:wsDr>';
+      return out;
+    }
+    function drawingRels(list){
+      var out='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
+      list.forEach(function(it,i){
+        out+='<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image'+(i+1)+'.'+it.ext+'"/>';
+      });
+      return out+'</Relationships>';
+    }
+    async function processXlsx(blob){
+      var imgs=(window.__img&&window.__img.all)?window.__img.all():{};
+      var bySheet={};
+      for(var k in imgs){
+        var i=k.indexOf('!'), sn=k.slice(0,i), ref=k.slice(i+1);
+        (bySheet[sn]=bySheet[sn]||[]).push({ref:ref, url:imgs[k]});
+      }
+      if(!Object.keys(bySheet).length) return blob;
+      var entries=parseZip(await blob.arrayBuffer());
+      if(!entries) return blob;
+      var names=entries.map(function(e){return e.name});
+      var sheetNames=(A.wb.sheets||[]).map(function(s){return s.name});
+      var changed=false;
+      for(var si=0;si<sheetNames.length;si++){
+        var list=bySheet[sheetNames[si]];
+        if(!list||!list.length) continue;
+        var sheetFile='xl/worksheets/sheet'+(si+1)+'.xml';
+        var idx=names.indexOf(sheetFile);
+        if(idx<0) continue;
+        var entry=entries[idx];
+        var xml=dec.decode(await inflate(entry.data, entry.method));
+        /* media */
+        var rels=[];
+        list.forEach(function(it,i){
+          var d=dataUrlToBytes(it.url); if(!d) return;
+          var ext=/png/i.test(d.mime)?'png':'jpeg';
+          it.ext=ext;
+          entries.push({name:'xl/media/image'+(i+1)+'.'+ext, method:0, crc:crc32(d.bytes), compSize:d.bytes.length, size:d.bytes.length, data:d.bytes});
+        });
+        /* drawing + rels */
+        var drawBytes=enc.encode(drawingXml(list));
+        entries.push({name:'xl/drawings/drawing'+(si+1)+'.xml', method:0, crc:crc32(drawBytes), compSize:drawBytes.length, size:drawBytes.length, data:drawBytes});
+        var drels=enc.encode(drawingRels(list));
+        entries.push({name:'xl/drawings/_rels/drawing'+(si+1)+'.xml.rels', method:0, crc:crc32(drels), compSize:drels.length, size:drels.length, data:drels});
+        /* sheet rels */
+        var srelName='xl/worksheets/_rels/sheet'+(si+1)+'.xml.rels';
+        var existing=names.indexOf(srelName);
+        var relId='rIdDrw'+(si+1);
+        var relEntry='<Relationship Id="'+relId+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing'+(si+1)+'.xml"/>';
+        if(existing>=0){
+          var e2=entries[existing];
+          var rxml=dec.decode(await inflate(e2.data, e2.method));
+          rxml=rxml.replace('</Relationships>', relEntry+'</Relationships>');
+          var rb=enc.encode(rxml);
+          entries[existing]={name:srelName, method:0, crc:crc32(rb), compSize:rb.length, size:rb.length, data:rb};
+        } else {
+          var rb2=enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+relEntry+'</Relationships>');
+          entries.push({name:srelName, method:0, crc:crc32(rb2), compSize:rb2.length, size:rb2.length, data:rb2});
+        }
+        /* sheet xml: add drawing tag + r namespace */
+        if(xml.indexOf('<drawing ') < 0){
+          if(xml.indexOf('xmlns:r=') < 0){
+            xml=xml.replace('<worksheet ', '<worksheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ');
+          }
+          xml=xml.replace('</worksheet>', '<drawing r:id="'+relId+'"/></worksheet>');
+        }
+        var nb=enc.encode(xml);
+        entries[idx]={name:sheetFile, method:0, crc:crc32(nb), compSize:nb.length, size:nb.length, data:nb};
+        changed=true;
+      }
+      if(!changed) return blob;
+      /* content types */
+      var ctIdx=names.indexOf('[Content_Types].xml');
+      if(ctIdx>=0){
+        var cte=entries[ctIdx];
+        var ctx=dec.decode(await inflate(cte.data, cte.method));
+        var add='';
+        if(ctx.indexOf('Extension="jpeg"')<0) add+='<Default Extension="jpeg" ContentType="image/jpeg"/>';
+        if(ctx.indexOf('Extension="png"')<0) add+='<Default Extension="png" ContentType="image/png"/>';
+        sheetNames.forEach(function(_,si){
+          if(!bySheet[sheetNames[si]]) return;
+          var p='/xl/drawings/drawing'+(si+1)+'.xml';
+          if(ctx.indexOf(p)<0) add+='<Override PartName="'+p+'" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>';
+        });
+        ctx=ctx.replace('</Types>', add+'</Types>');
+        var cb=enc.encode(ctx);
+        entries[ctIdx]={name:'[Content_Types].xml', method:0, crc:crc32(cb), compSize:cb.length, size:cb.length, data:cb};
+      }
+      return new Blob([writeZip(entries)], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    }
+    /* اعتراض التنزيل */
+    var pending=null;
+    var origCreate=URL.createObjectURL.bind(URL);
+    URL.createObjectURL=function(b){
+      try{ if(b && /spreadsheetml/.test(b.type||'')) pending=b }catch(e){}
+      return origCreate(b);
+    };
+    var origClick=HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click=function(){
+      var self=this;
+      try{
+        if(self.download && /\.xlsx$/i.test(self.download) && pending){
+          var blob=pending, name=self.download; pending=null;
+          processXlsx(blob).then(function(nb){
+            var a=document.createElement('a');
+            a.href=origCreate(nb); a.download=name;
+            document.body.appendChild(a); origClick.call(a);
+            setTimeout(function(){ a.remove() }, 1500);
+          }).catch(function(e){ console.error('v15',e);
+            var a=document.createElement('a'); a.href=origCreate(blob); a.download=name;
+            document.body.appendChild(a); origClick.call(a);
+            setTimeout(function(){ a.remove() }, 1500);
+          });
+          return;
+        }
+      }catch(e){}
+      return origClick.apply(self, arguments);
+    };
+    window.__xlsxImg={process:processXlsx, parse:parseZip};
+  }
+  boot();
+})();
+
+</script>
 </body>
 </html>
