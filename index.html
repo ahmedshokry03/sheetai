@@ -3734,7 +3734,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   var tries=0;
   function boot(){ if(!window.__app){ if(tries++<600) return setTimeout(boot,150); return } try{start(window.__app)}catch(e){console.error('v18',e)} }
   function start(A){
-    if(window.__crypt) return;
+    if(window.__cryptInstalled) return;
+    window.__cryptInstalled=true;
     var PROT=['sheetai.wb','sheetai.imgs','sheetai.snaps'];
     var META='sheetai.enc';
     var proto=Storage.prototype;
@@ -3764,8 +3765,9 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       });
     }
     function storeEncrypted(name, txt){
-      if(!key){ window.__cryptErr='no-key'; return }
-      encryptStr(key, txt).then(function(packed){ origSet.call(localStorage, name, packed) })
+      var K=window.__cryptKey||key;
+      if(!K){ window.__cryptErr='no-key'; return }
+      encryptStr(K, txt).then(function(packed){ origSet.call(localStorage, name, packed) })
         .catch(function(e){ window.__cryptErr=String((e&&e.message)||e) });
     }
     /* ---- hooks ---- */
@@ -3847,6 +3849,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     }
     /* أي مفتاح لسه مش مشفّر بيتشفّر تلقائيًا */
     function sweep(k){
+      k=k||window.__cryptKey||key;
       var jobs=PROT.map(function(name){
         var cur=origGet.call(localStorage, name);
         if(cur==null||cur===''||cur.indexOf('enc1:')===0) return Promise.resolve();
@@ -3865,7 +3868,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
         var k=await deriveKey(p1, salt, iter);
         var check=await encryptStr(k,'ok');
         var meta={v:1, salt:b64(salt), iter:iter, check:check};
-        key=k; locked=false;
+        key=k; window.__cryptKey=k; locked=false;
         await sweep(k);
         origSet.call(localStorage, META, JSON.stringify(meta));
         var bx=document.getElementById('saCryBox'); if(bx) bx.remove();
@@ -3943,9 +3946,9 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       }
     }
     setInterval(addButtons, 900);
-    setInterval(function(){ if(key && !locked) sweep(key) }, 6000);
+    setInterval(function(){ var K=window.__cryptKey||key; if(K && !locked) sweep(K) }, 5000);
     if(locked) setTimeout(lockScreen, 500);
-    window.__crypt={test:async function(){ try{ var p=await encryptStr(key,'x'); return {ok:true,head:p.slice(0,12)} }catch(e){ return {err:String((e&&e.message)||e)} } }, settings:settings, locked:function(){return locked}, state:function(){return {key:!!key, locked:locked}}, has:function(){return !!JSON.parse(origGet.call(localStorage,META)||'null')}};
+    window.__crypt={test:async function(){ try{ var p=await encryptStr(window.__cryptKey||key,'x'); return {ok:true,head:p.slice(0,12)} }catch(e){ return {err:String((e&&e.message)||e)} } }, settings:settings, locked:function(){return locked}, state:function(){return {key:!!key, locked:locked}}, has:function(){return !!JSON.parse(origGet.call(localStorage,META)||'null')}};
   }
   boot();
 })();
