@@ -231,7 +231,7 @@
       }
       w.innerHTML='<div style="background:#fff;border-radius:16px;padding:16px;width:100%;max-width:350px;max-height:88vh;overflow:auto">'+
         '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><b style="font:15px system-ui">🔐 تشفير بيانات الجدول</b>'+
-        '<button id="saCryClose" style="background:#eef3f1;border:0;border-radius:9px;padding:7px 12px;font:13px system-ui;color:#0b3f34">قفل</button></div>'+
+        '<button id="saCryClose" style="background:#eef3f1;border:0;border-radius:9px;padding:7px 12px;font:13px system-ui;color:#0b3f34">إغلاق</button></div>'+
         body+
         '<div id="saCryMsg" style="color:#b3261e;font:12.5px system-ui;min-height:16px;margin-top:8px"></div>'+
         '</div>';
@@ -3327,7 +3327,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
         '<img src="'+imgs[k]+'" style="max-width:100%;max-height:52vh;border-radius:10px;display:block;margin:0 auto 10px">'+
         '<div style="font:13px system-ui;color:#666;margin-bottom:10px">'+k.split('!')[1]+' · '+k.split('!')[0]+'</div>'+
         '<button id="saImgDel" style="background:#b3261e;color:#fff;border:0;border-radius:9px;padding:10px 16px;font:14px system-ui;margin-inline-end:8px">حذف الصورة</button>'+
-        '<button id="saImgClose" style="background:#eef3f1;color:#0b3f34;border:0;border-radius:9px;padding:10px 16px;font:14px system-ui">قفل</button></div>';
+        '<button id="saImgClose" style="background:#eef3f1;color:#0b3f34;border:0;border-radius:9px;padding:10px 16px;font:14px system-ui">إغلاق</button></div>';
       document.body.appendChild(w);
       w.onclick=function(ev){ if(ev.target===w) w.remove() };
       w.querySelector('#saImgClose').onclick=function(){ w.remove() };
@@ -3953,7 +3953,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
         '<div id="saPinErr" style="color:#b3261e;font:12.5px system-ui;min-height:16px;margin-bottom:6px"></div>'+
         '<button id="saPinSave" style="width:100%;background:#0b6b57;color:#fff;border:0;border-radius:10px;padding:11px;font:14px system-ui;margin-bottom:8px">حفظ الكلمة</button>'+
         (has?'<button id="saPinOff" style="width:100%;background:#fdecea;color:#b3261e;border:0;border-radius:10px;padding:11px;font:14px system-ui;margin-bottom:8px">إزالة الحماية</button>':'')+
-        '<button id="saPinClose" style="width:100%;background:#eef3f1;color:#0b3f34;border:0;border-radius:10px;padding:11px;font:14px system-ui">قفل</button>'+
+        '<button id="saPinClose" style="width:100%;background:#eef3f1;color:#0b3f34;border:0;border-radius:10px;padding:11px;font:14px system-ui">إغلاق</button>'+
         '</div>';
       document.body.appendChild(w);
       w.onclick=function(e){ if(e.target===w) w.remove() };
@@ -4224,7 +4224,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       }
       w.innerHTML='<div style="background:#fff;border-radius:16px;padding:16px;width:100%;max-width:350px;max-height:88vh;overflow:auto">'+
         '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><b style="font:15px system-ui">🔐 تشفير بيانات الجدول</b>'+
-        '<button id="saCryClose" style="background:#eef3f1;border:0;border-radius:9px;padding:7px 12px;font:13px system-ui;color:#0b3f34">قفل</button></div>'+
+        '<button id="saCryClose" style="background:#eef3f1;border:0;border-radius:9px;padding:7px 12px;font:13px system-ui;color:#0b3f34">إغلاق</button></div>'+
         body+
         '<div id="saCryMsg" style="color:#b3261e;font:12.5px system-ui;min-height:16px;margin-top:8px"></div>'+
         '</div>';
@@ -4505,11 +4505,12 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       w.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999995;display:flex;align-items:center;justify-content:center;padding:16px';
       w.innerHTML='<div style="background:#fff;border-radius:16px;padding:16px;width:100%;max-width:360px;max-height:90vh;overflow:auto;direction:rtl">'+
         '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><b style="font:15px system-ui">باركود</b>'+
-        '<button id="saBcClose" style="background:#eef3f1;border:0;border-radius:9px;padding:7px 12px;font:13px system-ui;color:#0b3f34">قفل</button></div>'+
+        '<button id="saBcClose" style="background:#eef3f1;border:0;border-radius:9px;padding:7px 12px;font:13px system-ui;color:#0b3f34">إغلاق</button></div>'+
         '<div style="font:12.5px system-ui;color:#777;line-height:1.7;margin-bottom:8px">اكتب النص أو الرقم، والباركود هيتحط كصورة في الخلية اللي تختارها.</div>'+
         '<input id="saBcText" placeholder="مثال: SH-2026-001" style="width:100%;box-sizing:border-box;border:1px solid #cfd6d3;border-radius:10px;padding:10px;font:14px system-ui;margin-bottom:8px">'+
-        '<div style="display:flex;gap:8px;margin-bottom:10px"><input id="saBcCell" value="'+lastCell+'" style="width:90px;box-sizing:border-box;border:1px solid #cfd6d3;border-radius:10px;padding:10px;font:14px system-ui;text-align:center">'+
-        '<button id="saBcGo" style="flex:1;background:#0b6b57;color:#fff;border:0;border-radius:10px;padding:11px;font:14px system-ui">حط الباركود في الخلية</button></div>'+
+        '<button id="saBcGo" style="width:100%;background:#0b6b57;color:#fff;border:0;border-radius:10px;padding:11px;font:14px system-ui">حط الباركود في الخلية</button>'+
+        '<div style="display:flex;gap:8px;align-items:center;margin:8px 0 10px"><span style="font:12.5px system-ui;color:#777">الخلية</span>'+
+        '<input id="saBcCell" value="'+lastCell+'" style="width:90px;box-sizing:border-box;border:1px solid #cfd6d3;border-radius:10px;padding:9px;font:14px system-ui;text-align:center"></div>'+
         '<div id="saBcPrev" style="text-align:center;margin-bottom:10px"></div>'+
         '<hr style="border:0;border-top:1px solid #eee;margin:10px 0">'+
         '<div style="font:12.5px system-ui;color:#777;line-height:1.7;margin-bottom:8px">أو امسح باركود بالكاميرا — النتيجة هتتكتب في الخلية اللي فوق.</div>'+
@@ -4601,6 +4602,175 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
         return {text:r.text, decoded:back, ok:back===r.text, modules:r.widths.reduce(function(a,b){return a+b},0)};
       }
     };
+  }
+  boot();
+})();
+
+</script>
+<script id="v21-js">
+/* v21: إدراج — الموقع (GPS)، التوقيع، الرسم — في خلية */
+(function(){
+  function boot(){ var t=0; (function go(){ if(!window.__app){ if(t++<800) return setTimeout(go,150); return } try{ start(window.__app) }catch(e){ console.error('v21',e) } })() }
+
+  function start(A){
+    if(window.__insert) return;
+    function colName(i){ var s='', n=i+1; while(n>0){ var m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=(n-m-1)/26 } return s }
+    var lastCell='A1';
+    document.addEventListener('click', function(e){
+      var td=e.target&&e.target.closest?e.target.closest('td[data-x][data-y]'):null;
+      if(td){ var x=+td.getAttribute('data-x'), y=+td.getAttribute('data-y'); if(!isNaN(x)&&!isNaN(y)) lastCell=colName(x)+(y+1) }
+    }, true);
+
+    function toast(msg){
+      var t=document.createElement('div'); t.textContent=msg;
+      t.style.cssText='position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:9px 14px;border-radius:10px;font:13px system-ui;z-index:9999999;opacity:.95;max-width:86vw;text-align:center';
+      document.body.appendChild(t); setTimeout(function(){ t.remove() },3200);
+    }
+
+    /* ---------- لوحة رسم / توقيع ---------- */
+    function pad(host, h, label){
+      var cv=document.createElement('canvas');
+      var w=Math.min(560, Math.max(260, (host.clientWidth||320)-4));
+      cv.width=w*2; cv.height=h*2;
+      cv.style.cssText='width:100%;height:'+h+'px;background:#fff;border:1px dashed #cfd6d3;border-radius:10px;touch-action:none;display:block';
+      host.appendChild(cv);
+      var cx=cv.getContext('2d');
+      cx.scale(2,2); cx.lineWidth=2.2; cx.lineCap='round'; cx.lineJoin='round'; cx.strokeStyle='#111';
+      var drawing=false, dirty=false, last=null;
+      function pos(e){
+        var r=cv.getBoundingClientRect();
+        var p=e.touches?e.touches[0]:e;
+        return {x:(p.clientX-r.left)*(w/r.width), y:(p.clientY-r.top)*(h/r.height)};
+      }
+      function down(e){ e.preventDefault(); drawing=true; last=pos(e); }
+      function move(e){
+        if(!drawing) return; e.preventDefault();
+        var p=pos(e);
+        cx.beginPath(); cx.moveTo(last.x,last.y); cx.lineTo(p.x,p.y); cx.stroke();
+        last=p; dirty=true;
+      }
+      function up(){ drawing=false }
+      cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      cv.addEventListener('touchstart', down, {passive:false});
+      cv.addEventListener('touchmove', move, {passive:false});
+      cv.addEventListener('touchend', up);
+      return {
+        canvas:cv,
+        clear:function(){ cx.clearRect(0,0,w,h); dirty=false },
+        isEmpty:function(){ return !dirty },
+        dataUrl:function(){
+          /* خلفية بيضاء عشان تبان في الشيت */
+          var out=document.createElement('canvas'); out.width=cv.width; out.height=cv.height;
+          var o=out.getContext('2d'); o.fillStyle='#fff'; o.fillRect(0,0,out.width,out.height); o.drawImage(cv,0,0);
+          return out.toDataURL('image/png');
+        },
+        /* للاختبار: رسم خط برمجيًا */
+        stroke:function(pts){ cx.beginPath(); cx.moveTo(pts[0][0],pts[0][1]); for(var i=1;i<pts.length;i++) cx.lineTo(pts[i][0],pts[i][1]); cx.stroke(); dirty=true }
+      };
+    }
+
+    function open(){
+      var old=document.getElementById('saInsBox'); if(old) old.remove();
+      var w=document.createElement('div'); w.id='saInsBox';
+      w.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999995;display:flex;align-items:center;justify-content:center;padding:16px';
+      w.innerHTML='<div style="background:#fff;border-radius:16px;padding:16px;width:100%;max-width:420px;max-height:92vh;overflow:auto;direction:rtl">'+
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><b style="font:15px system-ui">إدراج</b>'+
+        '<button id="saInsClose" style="background:#eef3f1;border:0;border-radius:9px;padding:7px 12px;font:13px system-ui;color:#0b3f34">إغلاق</button></div>'+
+        '<div style="display:flex;gap:8px;margin-bottom:10px">'+
+          '<button class="saInsTab" data-t="gps" style="flex:1;border:1px solid #cfd6d3;background:#eef3f1;border-radius:10px;padding:9px;font:13px system-ui">الموقع</button>'+
+          '<button class="saInsTab" data-t="sign" style="flex:1;border:1px solid #cfd6d3;background:#fff;border-radius:10px;padding:9px;font:13px system-ui">توقيع</button>'+
+          '<button class="saInsTab" data-t="draw" style="flex:1;border:1px solid #cfd6d3;background:#fff;border-radius:10px;padding:9px;font:13px system-ui">رسم</button>'+
+        '</div>'+
+        '<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><span style="font:12.5px system-ui;color:#777">الخلية</span>'+
+        '<input id="saInsCell" value="'+lastCell+'" style="width:90px;box-sizing:border-box;border:1px solid #cfd6d3;border-radius:10px;padding:9px;font:14px system-ui;text-align:center"></div>'+
+        '<div id="saInsBody"></div>'+
+        '<div id="saInsMsg" style="color:#b3261e;font:12.5px system-ui;min-height:16px;margin-top:8px;line-height:1.6"></div>'+
+        '</div>';
+      document.body.appendChild(w);
+      var body=w.querySelector('#saInsBody'), msg=w.querySelector('#saInsMsg');
+      var cur=null;
+      w.onclick=function(e){ if(e.target===w) w.remove() };
+      w.querySelector('#saInsClose').onclick=function(){ w.remove() };
+
+      function cellRef(){ return (w.querySelector('#saInsCell').value||lastCell).trim().toUpperCase() }
+
+      function putImage(dataUrl, what){
+        try{ window.__img.insert(cellRef(), dataUrl) }catch(e){ msg.textContent='مش عارف أحط الصورة في الخلية'; return }
+        msg.style.color='#0b6b57'; msg.textContent=what+' اتحط في '+cellRef();
+        toast(what+' اتحط في '+cellRef());
+      }
+
+      function showGps(){
+        cur=null;
+        body.innerHTML='<div style="font:12.5px system-ui;color:#777;line-height:1.7;margin-bottom:8px">بيجيب موقعك الحالي ويكتبه في الخلية مع لينك خريطة.</div>'+
+          '<button id="saInsGps" style="width:100%;background:#0b6b57;color:#fff;border:0;border-radius:10px;padding:11px;font:14px system-ui">حط موقعي في الخلية</button>';
+        body.querySelector('#saInsGps').onclick=function(){
+          var b=body.querySelector('#saInsGps'); b.textContent='بحدد الموقع…';
+          if(!navigator.geolocation){ msg.textContent='الجهاز ده مش بيدعم تحديد الموقع'; b.textContent='حط موقعي في الخلية'; return }
+          navigator.geolocation.getCurrentPosition(function(p){
+            var lat=p.coords.latitude.toFixed(5), lon=p.coords.longitude.toFixed(5);
+            var cell=cellRef();
+            try{
+              var g=A.grid[A.wb.active];
+              g.setValue(cell, lat+', '+lon);
+              var m=/^([A-Z]+)(\d+)$/.exec(cell);
+              if(m) g.setValue(m[1]+(+m[2]+1), 'https://maps.google.com/?q='+lat+','+lon);
+            }catch(e){}
+            msg.style.color='#0b6b57'; msg.textContent='الموقع اتحط في '+cell+' — دقة ±'+Math.round(p.coords.accuracy)+' متر';
+            b.textContent='حط موقعي في الخلية';
+          }, function(err){
+            b.textContent='حط موقعي في الخلية';
+            msg.textContent = (err&&err.code===1) ? 'محتاج إذن الموقع من المتصفح عشان أكتب موقعك.' : 'مش عارف أحدد الموقع دلوقتي.';
+          }, {enableHighAccuracy:true, timeout:12000, maximumAge:0});
+        };
+      }
+
+      function showPad(kind){
+        body.innerHTML='<div style="font:12.5px system-ui;color:#777;line-height:1.7;margin-bottom:8px">'+(kind==='sign'?'وقّع بإصبعك أو الماوس في المربع.':'ارسم بإصبعك أو الماوس في المربع.')+'</div>'+
+          '<div id="saInsPad"></div>'+
+          '<div style="display:flex;gap:8px;margin-top:8px">'+
+            '<button id="saInsPut" style="flex:1;background:#0b6b57;color:#fff;border:0;border-radius:10px;padding:11px;font:14px system-ui">حط في الخلية</button>'+
+            '<button id="saInsClr" style="background:#eef3f1;color:#0b3f34;border:0;border-radius:10px;padding:11px 14px;font:14px system-ui">امسح</button>'+
+          '</div>';
+        cur=pad(body.querySelector('#saInsPad'), kind==='sign'?150:220, kind);
+        body.querySelector('#saInsClr').onclick=function(){ cur.clear() };
+        body.querySelector('#saInsPut').onclick=function(){
+          if(cur.isEmpty()){ msg.textContent = kind==='sign'?'وقّع الأول':'ارسم الأول'; return }
+          putImage(cur.dataUrl(), kind==='sign'?'التوقيع':'الرسم');
+        };
+      }
+
+      w.querySelectorAll('.saInsTab').forEach(function(b){
+        b.onclick=function(){
+          w.querySelectorAll('.saInsTab').forEach(function(x){ x.style.background='#fff' });
+          b.style.background='#eef3f1';
+          msg.textContent='';
+          if(b.dataset.t==='gps') showGps(); else showPad(b.dataset.t);
+        };
+      });
+      showGps();
+    }
+
+    function addButtons(){
+      var anchor=document.getElementById('btnPrint')||document.getElementById('btnExport');
+      if(anchor && anchor.parentElement && !document.getElementById('qIns')){
+        var tb=anchor.cloneNode(true);
+        tb.id='qIns'; tb.type='button'; tb.innerHTML=''; tb.textContent='إدراج';
+        tb.title='موقع / توقيع / رسم في خلية';
+        tb.onclick=open;
+        anchor.parentElement.insertBefore(tb, anchor.nextSibling);
+      }
+      var menu=document.querySelector('.top .menu');
+      if(menu && !document.getElementById('mIns')){
+        var m=document.createElement('button'); m.type='button'; m.id='mIns'; m.className='lb'; m.textContent='إدراج: موقع / توقيع / رسم';
+        m.onclick=function(e){ e.preventDefault(); e.stopPropagation(); menu.classList.remove('on'); open() };
+        menu.appendChild(m);
+      }
+    }
+    setInterval(addButtons, 900);
+
+    window.__insert={open:open};
   }
   boot();
 })();
