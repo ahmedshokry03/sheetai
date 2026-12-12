@@ -3764,8 +3764,9 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       });
     }
     function storeEncrypted(name, txt){
-      if(!key) return;
-      encryptStr(key, txt).then(function(packed){ origSet.call(localStorage, name, packed) }).catch(function(e){});
+      if(!key){ window.__cryptErr='no-key'; return }
+      encryptStr(key, txt).then(function(packed){ origSet.call(localStorage, name, packed) })
+        .catch(function(e){ window.__cryptErr=String((e&&e.message)||e) });
     }
     /* ---- hooks ---- */
     proto.getItem=function(k){
@@ -3944,7 +3945,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     setInterval(addButtons, 900);
     setInterval(function(){ if(key && !locked) sweep(key) }, 6000);
     if(locked) setTimeout(lockScreen, 500);
-    window.__crypt={settings:settings, locked:function(){return locked}, state:function(){return {key:!!key, locked:locked}}, has:function(){return !!JSON.parse(origGet.call(localStorage,META)||'null')}};
+    window.__crypt={test:async function(){ try{ var p=await encryptStr(key,'x'); return {ok:true,head:p.slice(0,12)} }catch(e){ return {err:String((e&&e.message)||e)} } }, settings:settings, locked:function(){return locked}, state:function(){return {key:!!key, locked:locked}}, has:function(){return !!JSON.parse(origGet.call(localStorage,META)||'null')}};
   }
   boot();
 })();
