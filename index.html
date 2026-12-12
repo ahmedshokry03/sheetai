@@ -2992,5 +2992,145 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 })();
 
 </script>
+<script id="v13-js">
+/* v13: صور جوه الخلايا (إدراج، عرض، حذف) */
+(function(){
+  var tries=0;
+  function boot(){ if(!window.__app){ if(tries++<600) return setTimeout(boot,150); return } try{start(window.__app)}catch(e){console.error('v13',e)} }
+  function start(A){
+    if(window.__img) return;
+    var KEY='sheetai.imgs';
+    var imgs={};
+    try{ imgs=JSON.parse(localStorage.getItem(KEY)||'{}')||{} }catch(e){ imgs={} }
+    function save(){ try{ localStorage.setItem(KEY, JSON.stringify(imgs)) }catch(e){ toast('المساحة اتملّت — امسح صورة قديمة') } }
+    function curSheet(){ try{ return A.wb.sheets[A.wb.active].name }catch(e){ return '' } }
+    function visibleTable(){
+      var t=[].slice.call(document.querySelectorAll('#sheet table.jss_worksheet')).filter(function(x){return x.offsetParent!==null});
+      return t[0]||null;
+    }
+    function refToRC(ref){
+      var m=/^([A-Z]+)(\d+)$/.exec(ref); if(!m) return null;
+      var c=0, s=m[1]; for(var i=0;i<s.length;i++) c=c*26+(s.charCodeAt(i)-64);
+      return {c:c-1, r:parseInt(m[2],10)-1};
+    }
+    function rcToRef(c,r){
+      var s='', n=c+1; while(n>0){ var m2=(n-1)%26; s=String.fromCharCode(65+m2)+s; n=(n-m2-1)/26 }
+      return s+(r+1);
+    }
+    function cellEl(tbl, r, c){
+      try{ var tr=tbl.tBodies[0].rows[r]; if(!tr) return null; return tr.children[c+1]||null }catch(e){ return null }
+    }
+    function layer(){
+      var l=document.getElementById('saImgLayer');
+      if(!l){
+        l=document.createElement('div'); l.id='saImgLayer';
+        l.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:60';
+        document.body.appendChild(l);
+      }
+      return l;
+    }
+    function render(){
+      var l=layer(), tbl=visibleTable();
+      if(!tbl){ l.innerHTML=''; return }
+      var sn=curSheet(), html='';
+      for(var k in imgs){
+        var i=k.indexOf('!'), shn=k.slice(0,i), ref=k.slice(i+1);
+        if(shn!==sn) continue;
+        var rc=refToRC(ref); if(!rc) continue;
+        var el=cellEl(tbl, rc.r, rc.c); if(!el) continue;
+        var r=el.getBoundingClientRect();
+        if(r.width<8||r.height<8||r.bottom<0||r.top>innerHeight) continue;
+        html+='<div class="sa-img" data-k="'+k+'" style="position:absolute;left:'+Math.round(r.left+2)+'px;top:'+Math.round(r.top+2)+'px;width:'+Math.round(r.width-4)+'px;height:'+Math.round(r.height-4)+'px;pointer-events:auto;cursor:pointer"><img src="'+imgs[k]+'" style="width:100%;height:100%;object-fit:cover;border-radius:5px;display:block;box-shadow:0 0 0 1px rgba(0,0,0,.08)"></div>';
+      }
+      l.innerHTML=html;
+      [].slice.call(l.querySelectorAll('.sa-img')).forEach(function(d){
+        d.onclick=function(ev){ ev.preventDefault(); ev.stopPropagation(); preview(d.getAttribute('data-k')) };
+      });
+    }
+    function toast(msg){
+      var t=document.createElement('div');
+      t.textContent=msg;
+      t.style.cssText='position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:9px 14px;border-radius:10px;font:13px system-ui;z-index:999999;opacity:.95';
+      document.body.appendChild(t);
+      setTimeout(function(){ t.remove() },2200);
+    }
+    function preview(k){
+      var old=document.getElementById('saImgPrev'); if(old) old.remove();
+      var w=document.createElement('div'); w.id='saImgPrev';
+      w.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:999998;display:flex;align-items:center;justify-content:center;padding:18px';
+      w.innerHTML='<div style="background:#fff;border-radius:14px;padding:12px;max-width:330px;width:100%;text-align:center">'+
+        '<img src="'+imgs[k]+'" style="max-width:100%;max-height:52vh;border-radius:10px;display:block;margin:0 auto 10px">'+
+        '<div style="font:13px system-ui;color:#666;margin-bottom:10px">'+k.split('!')[1]+' · '+k.split('!')[0]+'</div>'+
+        '<button id="saImgDel" style="background:#b3261e;color:#fff;border:0;border-radius:9px;padding:10px 16px;font:14px system-ui;margin-inline-end:8px">حذف الصورة</button>'+
+        '<button id="saImgClose" style="background:#eef3f1;color:#0b3f34;border:0;border-radius:9px;padding:10px 16px;font:14px system-ui">قفل</button></div>';
+      document.body.appendChild(w);
+      w.onclick=function(ev){ if(ev.target===w) w.remove() };
+      w.querySelector('#saImgClose').onclick=function(){ w.remove() };
+      w.querySelector('#saImgDel').onclick=function(){ delete imgs[k]; save(); w.remove(); render(); toast('اتشالت') };
+    }
+    function compress(file, cb){
+      var fr=new FileReader();
+      fr.onload=function(){
+        var im=new Image();
+        im.onload=function(){
+          var max=420, w=im.width, h=im.height;
+          if(w>max||h>max){ var s=Math.min(max/w, max/h); w=Math.round(w*s); h=Math.round(h*s) }
+          var cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+          cv.getContext('2d').drawImage(im,0,0,w,h);
+          cb(cv.toDataURL('image/jpeg',0.78));
+        };
+        im.onerror=function(){ cb(null) };
+        im.src=fr.result;
+      };
+      fr.onerror=function(){ cb(null) };
+      fr.readAsDataURL(file);
+    }
+    var target=null;
+    function insertAt(ref, dataUrl){
+      imgs[curSheet()+'!'+ref]=dataUrl; save(); render();
+    }
+    function pickFile(ref){
+      var inp=document.createElement('input');
+      inp.type='file'; inp.accept='image/*'; inp.style.display='none';
+      document.body.appendChild(inp);
+      inp.onchange=function(){
+        var f=inp.files&&inp.files[0]; if(!f) return;
+        compress(f, function(d){
+          if(!d){ toast('الصورة مش مقروءة'); return }
+          insertAt(ref, d); toast('اتضافت في '+ref);
+        });
+        setTimeout(function(){ inp.remove() }, 500);
+      };
+      inp.click();
+    }
+    /* آخر خانة اتلمست */
+    var lastCell='A1';
+    document.addEventListener('click', function(ev){
+      var td=ev.target&&ev.target.closest?ev.target.closest('#sheet table.jss_worksheet td'):null;
+      if(!td) return;
+      var tbl=td.closest('table'), tr=td.parentElement;
+      var ri=[].indexOf.call(tbl.tBodies[0].rows, tr);
+      var ci=[].indexOf.call(tr.children, td);
+      if(ri>=0 && ci>0) lastCell=rcToRef(ci-1, ri);
+    }, true);
+
+    function addButton(){
+      var tools=document.getElementById('qTools');
+      if(!tools || document.getElementById('qImg')) return;
+      var b=document.createElement('button');
+      b.type='button'; b.id='qImg'; b.textContent='🖼️ صورة في الخانة';
+      b.onclick=function(){ pickFile(lastCell) };
+      tools.insertBefore(b, tools.firstChild);
+    }
+    addButton();
+    setInterval(function(){ addButton(); render() }, 700);
+    document.addEventListener('scroll', render, true);
+    window.addEventListener('resize', render);
+    window.__img={insert:insertAt, render:render, all:function(){return imgs}, last:function(){return lastCell}};
+  }
+  boot();
+})();
+
+</script>
 </body>
 </html>
