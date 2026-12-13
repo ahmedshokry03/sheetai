@@ -6239,5 +6239,46 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 })();
 
 </script>
+<script id="v35-js">
+/* v35: security — stop CSV formula injection on export (cells starting with = + - @ TAB CR) */
+(function(){
+  function boot(){
+    var A = window.__app;
+    if (!A || !A.XLSX || !A.XLSX.utils || !A.XLSX.utils.sheet_to_csv) return false;
+    var U = A.XLSX.utils;
+    if (U.__sjGuarded) return true;
+    var orig = U.sheet_to_csv;
+    U.sheet_to_csv = function(ws){
+      if (!ws) return orig.apply(this, arguments);
+      try {
+        var clone = {};
+        Object.keys(ws).forEach(function(addr){
+          var c = ws[addr];
+          if (addr[0] === '!' || !c) { clone[addr] = c; return; }
+          if (c.t === 's' && typeof c.v === 'string' && /^[=+\-@\t\r]/.test(c.v)) {
+            var n = {}; for (var k in c) n[k] = c[k];
+            n.v = "'" + c.v;
+            clone[addr] = n;
+          } else {
+            clone[addr] = c;
+          }
+        });
+        return orig.call(this, clone);
+      } catch (e) {
+        return orig.apply(this, arguments);
+      }
+    };
+    U.__sjGuarded = true;
+    window.sheetai = window.sheetai || {};
+    window.sheetai.security = { csvGuard: true };
+    return true;
+  }
+  if (!boot()) {
+    var n = 0, iv = setInterval(function(){ n++; if (boot() || n > 200) clearInterval(iv); }, 250);
+    window.addEventListener('load', boot);
+  }
+})();
+
+</script>
 </body>
 </html>
