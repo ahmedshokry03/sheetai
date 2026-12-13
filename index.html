@@ -45,6 +45,12 @@
 .top button[data-sjtip]:hover::after{content:attr(data-sjtip);position:absolute;top:calc(100% + 8px);inset-inline-start:0;background:#123c33;color:#fff;font-size:11.5px;line-height:1.5;padding:6px 9px;border-radius:9px;white-space:nowrap;z-index:99999;box-shadow:0 6px 18px rgba(0,0,0,.22);pointer-events:none}
 @media(max-width:520px){.sj-tiprow{flex-direction:column;gap:2px}.sj-tipname{flex:none}}
 .sj-offline{margin:6px 0 0;font-size:12.5px;color:#0f7b5f;font-weight:700}
+/* v34: quick format bar */
+.sj-fmtbar{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:6px 10px 7px;background:#fff;border-bottom:1px solid #e7efeb;-webkit-overflow-scrolling:touch}
+.sj-fmtbar::-webkit-scrollbar{height:0}
+.sj-fmtlab{font-size:11.5px;color:#7d8f88;white-space:nowrap;margin-inline-end:2px}
+.sj-fmtbtn{flex:0 0 auto;border:1px solid #d5e5dd;background:#f6fbf8;border-radius:999px;padding:6px 11px;font:inherit;font-size:12.5px;color:#14503f;cursor:pointer;white-space:nowrap}
+.sj-fmtbtn:active{background:#e4f4ec;border-color:#0f7b5f}
 
 </style>
 <script id="v26-early">
@@ -2046,17 +2052,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 }
 
 </style>
-<meta name="description" content="شيت AI تطبيق جداول عربي في المتصفح: اكتب أو قول اللي عايزه بالعربي وهو يعمل الجدول، يجمع ويحسب ويرتب ويفلتر، يرسم، ويصدّر إكسل وPDF. كل الشغل على جهازك، من غير حساب.">
-<link rel="canonical" href="https://ahmedshokry224-sheetai-tool.static.hf.space/">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="شيت AI">
-<meta property="og:url" content="https://ahmedshokry224-sheetai-tool.static.hf.space/">
-<meta property="og:description" content="شيت AI تطبيق جداول عربي في المتصفح: اكتب أو قول اللي عايزه بالعربي وهو يعمل الجدول، يجمع ويحسب ويرتب ويفلتر، يرسم، ويصدّر إكسل وPDF. كل الشغل على جهازك، من غير حساب.">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "شيت AI", "alternateName": "Sheet AI", "url": "https://ahmedshokry224-sheetai-tool.static.hf.space/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "inLanguage": ["ar", "en"], "description": "شيت AI تطبيق جداول عربي في المتصفح: اكتب أو قول اللي عايزه بالعربي وهو يعمل الجدول، يجمع ويحسب ويرتب ويفلتر، يرسم، ويصدّر إكسل وPDF. كل الشغل على جهازك، من غير حساب.", "featureList": ["جداول بالعربي بالأوامر الصوتية أو المكتوبة", "جمع ومتوسط وترتيب وفلترة", "رسوم بيانية", "تصدير إكسل و PDF", "استيراد إكسل و CSV", "قوالب جاهزة", "تدقيق الجدول", "نسخة احتياطية على الجهاز"]}</script>
-<!-- data-seo -->
 </head>
 <body>
-<noscript><div style="max-width:640px;margin:40px auto;padding:0 18px;font:16px/1.7 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:#123c33"><h1 style="font-size:22px">شيت AI</h1><p>شيت AI تطبيق جداول عربي في المتصفح: تكتب أو تقول اللي عايزه بالعربي، وهو يعمل الجدول، ويجمع ويحسب ويرتب ويفلتر، ويرسم، ويصدّر إكسل وPDF. كل الشغل على جهازك، من غير حساب.</p><p>التطبيق محتاج جافاسكريبت عشان يشتغل. شغّله من متصفح عادي.</p></div></noscript>
 <div id="app">
   <header class="top">
     <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span id="mode" class="mode"></span></div>
@@ -6082,6 +6079,157 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       if (lead && lead.parentNode) lead.parentNode.insertBefore(p, lead.nextSibling);
       else fr.insertBefore(p, fr.firstChild);
     }
+    return true;
+  }
+  if (!boot()) {
+    var n = 0, iv = setInterval(function(){ n++; if (boot() || n > 160) clearInterval(iv); }, 250);
+    window.addEventListener('load', boot);
+  }
+})();
+
+</script>
+<script id="v34-js">
+/* v34: plain-Arabic formatting bar (number formats, bold, colour, borders, alignment, merge) */
+(function(){
+  var sel = { x: 0, y: 1, range: null };
+
+  function A(){ return window.__app; }
+  function grid(){ var a = A(); return a && a.grid ? a.grid[a.wb.active] : null; }
+  function sheet(){ var a = A(); return a && a.wb ? a.wb.sheets[a.wb.active] : null; }
+  function colName(i){ var s=''; i++; while(i>0){ var m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
+
+  function trackSelection(){
+    document.addEventListener('mousedown', function(e){
+      var td = e.target && e.target.closest ? e.target.closest('td[data-x][data-y]') : null;
+      if (!td) return;
+      sel.x = parseInt(td.getAttribute('data-x'), 10) || 0;
+      sel.y = parseInt(td.getAttribute('data-y'), 10) || 1;
+    }, true);
+    document.addEventListener('touchstart', function(e){
+      var t = e.target && e.target.closest ? e.target.closest('td[data-x][data-y]') : null;
+      if (!t) return;
+      sel.x = parseInt(t.getAttribute('data-x'), 10) || 0;
+      sel.y = parseInt(t.getAttribute('data-y'), 10) || 1;
+    }, true);
+  }
+
+  function cellRef(){ return colName(sel.x) + sel.y; }
+
+  function rebuild(cell){
+    var a = A(), g = grid(), sh = sheet();
+    if (!g || !sh) return;
+    var v = g.getData()[sel.y - 1] ? g.getData()[sel.y - 1][sel.x] : '';
+    try {
+      a.runToolAction({ type: 'set_cells', sheet: sh.name, cells: (function(){ var o={}; o[cellRef()] = (v == null ? '' : v); return o; })() }, 'تنسيق');
+    } catch (e) {}
+    if (window.__persist && window.__persist.save) window.__persist.save();
+  }
+
+  function setFormat(mask){
+    var sh = sheet(); if (!sh) return;
+    sh.formats = sh.formats || {};
+    if (mask) sh.formats[sel.x] = mask; else delete sh.formats[sel.x];
+    rebuild();
+    toast(mask ? 'اتظبط تنسيق العمود ' + colName(sel.x) : 'رجع العمود ' + colName(sel.x) + ' رقم عادي');
+  }
+
+  function style(prop, val){
+    var g = grid(); if (!g) return;
+    try { g.setStyle(cellRef(), prop, val); } catch (e) {}
+    var a = A(); if (a && a.runToolAction) { /* styles persist with the sheet */ }
+    if (window.__persist && window.__persist.save) window.__persist.save();
+  }
+
+  function toggleBold(){
+    var g = grid(); if (!g) return;
+    var cur = '';
+    try { cur = (g.getStyle(cellRef()) || '') + ''; } catch (e) {}
+    var on = /font-weight\s*:\s*(700|bold)/.test(cur) || (g.getCell && g.getCell(cellRef()) && /700|bold/.test(String((g.getCell(cellRef()) || {}).style || '')));
+    style('font-weight', on ? '400' : '700');
+    toast(on ? 'شيلت العريض' : 'بقى عريض');
+  }
+
+  function toggleFill(){
+    style('background-color', '#fff3cd');
+    toast('لوّنت الخلية');
+  }
+
+  function borders(){
+    style('border', '1px solid #94a3a0');
+    toast('حطيت حدود للخلية');
+  }
+
+  function align(dir){
+    style('text-align', dir);
+    toast(dir === 'center' ? 'وسّطت' : (dir === 'right' ? 'رتبت يمين' : 'رتبت شمال'));
+  }
+
+  function merge(){
+    var g = grid(); if (!g) return;
+    try { g.setMerge(cellRef(), 2, 1); toast('دمجت الخلية مع اللي جنبها'); } catch (e) { toast('مش قادر أدمج'); }
+    if (window.__persist && window.__persist.save) window.__persist.save();
+  }
+
+  function unmerge(){
+    var g = grid(); if (!g) return;
+    try { g.destroyMerge(cellRef()); toast('فكيت الدمج'); } catch (e) { toast('مفيش دمج هنا'); }
+    if (window.__persist && window.__persist.save) window.__persist.save();
+  }
+
+  function toast(msg){
+    var w = document.createElement('div');
+    w.className = 'sj-toast';
+    var s = document.createElement('span'); s.textContent = msg;
+    w.appendChild(s); document.body.appendChild(w);
+    setTimeout(function(){ w.remove(); }, 1800);
+  }
+
+  var BAR = [
+    ['جنيه', 'يخلي الأرقام فلوس بفاصلتين بعد العلامة', function(){ setFormat('#,##0.00'); }],
+    ['٪ نسبة', 'يخلي الرقم نسبة مئوية (0.25 تبقى 25%)', function(){ setFormat('0%'); }],
+    ['تاريخ', 'يخلي الخلية تاريخ يوم/شهر/سنة', function(){ setFormat('dd/mm/yyyy'); }],
+    ['رقم عادي', 'يرجّع الرقم من غير أي تنسيق', function(){ setFormat(''); }],
+    ['عريض', 'يخلي الخط تقيل', toggleBold],
+    ['لون', 'يلوّن الخلية', toggleFill],
+    ['حدود', 'يرسم إطار حوالين الخلية', borders],
+    ['وسط', 'يوسّط الكلام في الخلية', function(){ align('center'); }],
+    ['يمين', 'يرتب الكلام على اليمين', function(){ align('right'); }],
+    ['شمال', 'يرتب الكلام على الشمال', function(){ align('left'); }],
+    ['دمج', 'يضم الخلية مع اللي جنبها', merge],
+    ['فك الدمج', 'يرجّع الخلايا زي ما كانت', unmerge]
+  ];
+
+  function buildBar(){
+    if (document.getElementById('sjFmtBar')) return;
+    var host = document.querySelector('.MAIN') || document.body;
+    var bar = document.createElement('div');
+    bar.id = 'sjFmtBar';
+    bar.className = 'sj-fmtbar';
+    var lab = document.createElement('span');
+    lab.className = 'sj-fmtlab';
+    lab.textContent = 'تنسيق سريع';
+    bar.appendChild(lab);
+    BAR.forEach(function(b){
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sj-fmtbtn';
+      btn.textContent = b[0];
+      btn.title = b[1];
+      btn.addEventListener('click', function(e){ e.preventDefault(); b[2](); });
+      bar.appendChild(btn);
+    });
+    var sheetEl = document.querySelector('.jss_spreadsheet');
+    if (sheetEl && sheetEl.parentElement) sheetEl.parentElement.insertBefore(bar, sheetEl);
+    else host.insertBefore(bar, host.firstChild);
+  }
+
+  function boot(){
+    var a = A();
+    if (!a || !a.grid) return false;
+    trackSelection();
+    buildBar();
+    window.sheetai = window.sheetai || {};
+    window.sheetai.fmt = { setFormat: setFormat, style: style, cell: cellRef, sel: sel };
     return true;
   }
   if (!boot()) {
