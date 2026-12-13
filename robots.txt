@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /7-index.html
+
+Sitemap: https://ahmedshokry224-sheetai-tool.static.hf.space/sitemap.xml
