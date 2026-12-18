@@ -6356,6 +6356,53 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     return '='+out;
   }
 
+
+  /* ---- extra local intents the old parser misses ---- */
+  var RE_CHART=/^(?:اعمل|ارسم|عمل|رسم|هات|عايز|عاوز|عايزه)\s*(?:لي|لى)?\s*(?:رسم|شكل|تشارت|chart|جراف|بياني|أعمدة|اعمدة|دائري|خطي|خط)/i;
+  var RE_PCT=/نسب(?:ة|ه)\s*(?:مئوي(?:ة|ه))?\s*(?:ل|عن|من)?\s*(.{2,25})/i;
+  var RE_NEWSHEET=/(?:ضيف|أضف|اضف|اعمل|زود|عايز)\s*(?:لي|لى)?\s*(?:شيت|ورقه|ورقة|صفحه|صفحة)\s*(.*)$/i;
+  var RE_COUNT=/^(?:عد|احسب عدد|كم عدد)\s+(.{2,30})$/i;
+  var sh_headers=[];
+  function norm2(s){return norm(s).replace(/[؟?.,!]/g,'').trim()}
+  function headerHas(txt){for(var i=0;i<sh_headers.length;i++){if(sh_headers[i]&&norm2(txt).indexOf(sh_headers[i])>=0)return true}return false}
+  function prePlan2(text,wb){
+    try{
+      var sh=sheetOf(wb);if(!sh||!sh.data||sh.data.length<2)return null;
+      var t=String(text||'').trim();if(!t)return null;
+      sh_headers=[];
+      for(var c=0;c<((sh.data[0]||[]).length);c++){var h=norm2(header(sh,c));if(h.length>=2)sh_headers.push(h)}
+      if(RE_CHART.test(t)&&!headerHas(t)){
+        var vc=valueColGuess(sh,null),lc=labelColGuess(sh,vc);
+        if(vc>=0){
+          var type=/دائري|دائره|pie/i.test(t)?'pie':(/خط|line/i.test(t)?'line':'bar');
+          return {message:'',actions:[{type:'chart',chart_type:type,title:'رسم '+(header(sh,vc)||''),label_column:lc>=0?header(sh,lc):header(sh,0),value_columns:[header(sh,vc)]}]};
+        }
+      }
+      if(RE_NEWSHEET.test(t)){
+        var mm=RE_NEWSHEET.exec(t);
+        var nm=String(mm[1]||'').replace(/["'«»]/g,'').replace(/^(?:اسمه|اسم|باسم)\s+/,'').trim();
+        return {message:'',actions:[{type:'new_sheet',name:nm||'شيت '+(wb.sheets.length+1),data:[['']]}]};
+      }
+      if(/نسب/i.test(t)){
+        var pm=RE_PCT.exec(t);var target=String((pm&&pm[1])||'').trim();
+        var pc=findCol(sh,target);if(pc<0)pc=valueColGuess(sh,null);
+        if(pc>=0)return {message:'',actions:[{type:'percent_of_total',column:header(sh,pc)||pc}]};
+      }
+      var cm=RE_COUNT.exec(t);
+      if(cm){
+        var cc=findCol(sh,String(cm[1]).trim());
+        if(cc>=0){
+          var last=1;for(var r=1;r<sh.data.length;r++){var row=sh.data[r]||[];for(var k=0;k<row.length;k++)if(!isEmpty(row[k]))last=r+1}
+          var L=colName(cc),cells={};
+          cells[L+(last+1)]='=COUNT('+L+'2:'+L+last+')';
+          return {message:'',actions:[{type:'set_cells',cells:cells}]};
+        }
+      }
+      if(/^freeze\s*$/i.test(t))return {message:'',actions:[{type:'freeze',on:'on'}]};
+    }catch(e){}
+    return null;
+  }
+
   function prePlan(text,wb){
     try{
       if(!wb||!wb.sheets)return null;
@@ -6385,7 +6432,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
         }
       }
     }catch(e){}
-    return null;
+    return prePlan2(text,wb);
   }
 
   /* ---- faithful Excel import ---- */
