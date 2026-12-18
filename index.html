@@ -6280,6 +6280,41 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 })();
 
 </script>
+<script id="v38-js">
+/* ===== v38: Excel-style error display in cells (Error: #NUM! -> #NUM!) ===== */
+(function(){
+  var MAP={'#VALUE!':'#VALUE!','#NUM!':'#NUM!','#DIV/0!':'#DIV/0!','#N/A':'#N/A','#NAME?':'#NAME?','#REF!':'#REF!','#NULL!':'#NULL!'};
+  function clean(txt){
+    var m=/^\s*Error:\s*(#?[A-Z0-9\/]+!?|\?\S*)\s*$/.exec(txt||'');
+    if(!m)return null;
+    var code=m[1];
+    if(code.charAt(0)!=='#')code='#'+code;
+    return MAP[code]||code;
+  }
+  function sweep(){
+    try{
+      var tds=document.querySelectorAll('.jss_worksheet td');
+      for(var i=0;i<tds.length;i++){
+        var td=tds[i];
+        var t=td.textContent;
+        if(t&&t.indexOf('Error:')>=0){
+          var fixed=clean(t);
+          if(fixed){
+            var target=td.querySelector('.jss_cell')||td;
+            if(target.textContent!==fixed)target.textContent=fixed;
+            td.setAttribute('data-sa-err',fixed);
+            td.title=fixed;
+          }
+        }
+      }
+    }catch(e){}
+  }
+  setInterval(sweep,700);
+  document.addEventListener('click',function(){setTimeout(sweep,120)},true);
+  window.__errfix=sweep;
+})();
+
+</script>
 <script id="v37-js">
 /* ===== v37: accessibility + icon + label fixes ===== */
 (function(){
