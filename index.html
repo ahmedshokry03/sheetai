@@ -642,7 +642,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><span class="logo" data-ic="xlsx"></span><h1 class="bn">شيت AI</h1><span class="ver" id="appVer" title="إصدار التطبيق">v74</span><span id="mode" class="mode"></span></div>
+    <div class="brand"><span class="logo" data-ic="xlsx"></span><h1 class="bn">شيت AI</h1><span class="ver" id="appVer" title="إصدار التطبيق">v76</span><span id="mode" class="mode"></span></div>
     <div class="langsw" role="group" aria-label="لغة الواجهة"><button type="button" data-l="ar">ع</button><button type="button" data-l="en">A</button><button type="button" data-l="both">ع+A</button></div>
     <nav class="tools" aria-label="الأدوات">
       <div class="grp">
@@ -5680,8 +5680,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
           var cell=xl[colName(c)+r];if(!cell)continue;
           var row=sheet.data[r-r0];if(!row)continue;
           var z=String(cell.z||'');
-          if(cell.t==='n'&&/[dmy]/i.test(z)&&!/[#0]/.test(z)){row[c-c0]=fmtDate(cell.v,z);continue}
-          if(cell.t==='n'){row[c-c0]=Number(cell.v);if(z&&z!=='General'&&!/[dmy]/i.test(z)){var k=c-c0;fmtsByCol[k]=fmtsByCol[k]||{};fmtsByCol[k][z]=(fmtsByCol[k][z]||0)+1}}
+          if(cell.t==='n'&&!cell.f&&/[dmy]/i.test(z)&&!/[#0]/.test(z)){row[c-c0]=fmtDate(cell.v,z);continue}
+          if(cell.t==='n'&&!cell.f){row[c-c0]=Number(cell.v);if(z&&z!=='General'&&!/[dmy]/i.test(z)){var k=c-c0;fmtsByCol[k]=fmtsByCol[k]||{};fmtsByCol[k][z]=(fmtsByCol[k][z]||0)+1}}
         }
       }
       var fmts={},any=false;
