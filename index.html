@@ -640,7 +640,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v58</span><span id="mode" class="mode"></span></div>
+    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v59</span><span id="mode" class="mode"></span></div>
     <div class="langsw" role="group" aria-label="لغة الواجهة"><button type="button" data-l="ar">ع</button><button type="button" data-l="en">A</button><button type="button" data-l="both">ع+A</button></div>
     <nav class="tools" aria-label="الأدوات">
       <div class="grp">
@@ -4914,6 +4914,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     rows.forEach(function(r,i){r.forEach(function(v,j){ if(v!==''&&v!=null) cells[colName(j)+(i+1)]=v })});
     try{ window.__silent=1; window.__app.runToolAction({type:'set_cells',cells:cells},''); }catch(e){}
     setTimeout(function(){window.__silent=0},600);
+    function setW(){try{var g=window.__app.grid[0];var w=[115,85,110,100,115];for(var i=0;i<w.length;i++){try{g.setWidth(i,w[i])}catch(e){}}}catch(e){}}
+    setTimeout(setW,400); setTimeout(setW,1200); setTimeout(setW,2600);
   }
   function killIntro(){
     var g=document.getElementById('introGo'); if(!g) return false;
