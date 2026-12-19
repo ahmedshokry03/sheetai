@@ -640,7 +640,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v60</span><span id="mode" class="mode"></span></div>
+    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v61</span><span id="mode" class="mode"></span></div>
     <div class="langsw" role="group" aria-label="لغة الواجهة"><button type="button" data-l="ar">ع</button><button type="button" data-l="en">A</button><button type="button" data-l="both">ع+A</button></div>
     <nav class="tools" aria-label="الأدوات">
       <div class="grp">
@@ -2943,7 +2943,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     var KEY='sheetai.persist', lastSig='', restoring=false;
     function colName(i){ var s='', n=i+1; while(n>0){ var m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=(n-m-1)/26 } return s }
     function modelJson(){
-      try{ return JSON.stringify({v:1, sheets:(A.wb.sheets||[]).map(function(sh){ return {name:sh.name, data:sh.data||[]} })}) }catch(e){ return null }
+      try{ return JSON.stringify({v:1, sheets:(A.wb.sheets||[]).map(function(sh){ return {name:sh.name, data:sh.data||[], widths:sh.widths||{}} })}) }catch(e){ return null }
     }
     function sig(){
       try{
@@ -2952,6 +2952,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
           var d=sh.data||[];
           for(var r=0;r<d.length;r++){ var row=d[r]||[]; for(var c=0;c<row.length;c++){ var v=row[c]; if(v!==''&&v!=null) out.push(sh.name+'!'+r+','+c+'='+String(v).slice(0,40)) } }
         });
+        (A.wb.sheets||[]).forEach(function(sh,i){ out.push('w'+i+'='+JSON.stringify(sh.widths||{})) });
         return out.join('|');
       }catch(e){ return '' }
     }
@@ -2989,8 +2990,10 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       var obj; try{ obj=JSON.parse(raw) }catch(e){ return 0 }
       var sheets=obj.sheets||[]; if(!sheets.length) return 0;
       var n=0;
-      restoring=true; window.__silent=true;
-      sheets.forEach(function(sh){
+      restoring=true;
+      window.__silent=true;
+      sheets.forEach(function(sh,si){
+        try{ if(sh.widths&&Object.keys(sh.widths).length&&A.wb.sheets[si]) A.wb.sheets[si].widths=Object.assign({},sh.widths) }catch(e){}
         var cells={}, data=sh.data||[];
         for(var r=0;r<data.length;r++){ var row=data[r]||[]; for(var c=0;c<row.length;c++){ var v=row[c]; if(v!==''&&v!=null){ cells[colName(c)+(r+1)]=v; n++ } } }
         if(Object.keys(cells).length){ try{ A.runToolAction({type:'set_cells', sheet:sh.name, cells:cells}, 'استرجاع') }catch(e){} }
@@ -4446,7 +4449,9 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     if (!g || !g.getData || !g.setWidth) return false;
     var d = g.getData(false, true) || [];
     var nCols = (d[0] || []).length;
+    var W = ((A.wb.sheets[A.wb.active] || {}).widths) || {};
     for (var c = 0; c < nCols; c++) {
+      if (W[c]) continue;
       var max = 0;
       for (var r = 0; r < Math.min(d.length, 14); r++) {
         var v = (d[r] || [])[c];
@@ -4891,20 +4896,21 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   var tries=0;
   function colName(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
   function sampleRows(){return [
-    ['الصنف','الكمية','السعر','الإجمالي'],
-    ['طماطم',120,25.5,'=B2*C2'],
-    ['خيار',80,18,'=B3*C3'],
-    ['بصل',200,10,'=B4*C4'],
-    ['بطاطس',150,14.75,'=B5*C5'],
-    ['فلفل',60,32,'=B6*C6'],
-    ['باذنجان',95,16.5,'=B7*C7'],
-    ['كوسة',110,12,'=B8*C8'],
-    ['جزر',140,9.25,'=B9*C9'],
-    ['بقدونس',45,7,'=B10*C10'],
-    ['كزبرة',50,6.5,'=B11*C11'],
-    ['شبت',40,6,'=B12*C12'],
-    ['جرجير',35,11,'=B13*C13']
+    ['الصنف','الكمية','السعر','الإجمالي','التاريخ','المورد','ملاحظة'],
+    ['طماطم',120,25.5,'=B2*C2','2026-12-01','مزرعة النيل',''],
+    ['خيار',80,18,'=B3*C3','2026-12-01','مزرعة النيل',''],
+    ['بصل',200,10,'=B4*C4','2026-12-02','سوق العبور',''],
+    ['بطاطس',150,14.75,'=B5*C5','2026-12-02','سوق العبور',''],
+    ['فلفل',60,32,'=B6*C6','2026-12-03','مزرعة النيل',''],
+    ['باذنجان',95,16.5,'=B7*C7','2026-12-03','سوق العبور',''],
+    ['كوسة',110,12,'=B8*C8','2026-12-04','مزرعة النيل',''],
+    ['جزر',140,9.25,'=B9*C9','2026-12-04','مزرعة النيل',''],
+    ['بقدونس',45,7,'=B10*C10','2026-12-05','سوق العبور',''],
+    ['كزبرة',50,6.5,'=B11*C11','2026-12-05','سوق العبور',''],
+    ['شبت',40,6,'=B12*C12','2026-12-06','مزرعة النيل',''],
+    ['جرجير',35,11,'=B13*C13','2026-12-06','مزرعة النيل','']
   ]}
+  var SAMPLE_W={0:92,1:64,2:76,3:88,4:88,5:104,6:130};
   function isEmptySheet(){
     var d=(window.__app.wb.sheets[window.__app.wb.active||0]||{}).data||[];
     for(var i=0;i<d.length;i++){var r=d[i]||[];for(var j=0;j<r.length;j++){if(String(r[j]==null?'':r[j]).trim()!=='')return false}}
@@ -4914,7 +4920,13 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     if(!isEmptySheet()) return;
     var rows=sampleRows(), cells={};
     rows.forEach(function(r,i){r.forEach(function(v,j){ if(v!==''&&v!=null) cells[colName(j)+(i+1)]=v })});
+    /* widths first: the grid build that set_cells triggers reads them, so they survive the rebuild */
+    try{ var ws=window.__app.wb.sheets[0]; ws.widths={}; Object.keys(SAMPLE_W).forEach(function(k){ ws.widths[k]=SAMPLE_W[k] }); }catch(e){}
     try{ window.__silent=1; window.__app.runToolAction({type:'set_cells',cells:cells},''); }catch(e){}
+    try{
+      var g=window.__app.grid&&window.__app.grid[0];
+      if(g&&g.setWidth){ Object.keys(SAMPLE_W).forEach(function(k){ try{g.setWidth(+k, SAMPLE_W[k])}catch(e){} }) }
+    }catch(e){}
     setTimeout(function(){window.__silent=0},600);
 
   }
