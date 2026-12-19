@@ -5209,6 +5209,16 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   window.__extraPrompt='\n- top_n {value_column, label_column, n, order:"desc"|"asc"} builds a new sheet with the ranked table plus a bar chart. Use it for every "أعلى/أقل N" (top/bottom N) question instead of computing the ranking yourself, and never use search for it.\n';
 })();
 
+/* v42-bare-freeze: "freeze"/"ثبت" لوحدها تثبّت صف العناوين فورًا من غير سؤال (قرار أحمد 19 ديسمبر) */
+(function(){var _p=window.__prePlan;window.__prePlan=function(text,wb){
+  try{var t=String(text==null?'':text).trim();
+    if(/^(freeze|ثبت|ثبّت|جمّد|تجميد|فريز)$/i.test(t))
+      return {message:'ثبتّ صف العناوين: هيفضل باين فوق وانت بتنزل في الجدول. قول «شيل التثبيت» عشان ترجع العادي.',actions:[],freeze:'on'};
+    if(/^(unfreeze|شيل التثبيت|الغاء التثبيت|إلغاء التثبيت|فك التثبيت)$/i.test(t))
+      return {message:'شلت تثبيت صف العناوين، الجدول رجع عادي.',actions:[],freeze:'off'};
+  }catch(e){}
+  return _p?_p(text,wb):null;};})();
+
 </script>
 </body>
 </html>
