@@ -681,7 +681,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 </header>
   <main>
     <div id="fxbar" dir="ltr"><span id="fxname">A1</span><span class="fxic">fx</span><div id="fxval" dir="auto"></div></div>
-    <div id="sheet" dir="ltr"></div>
+    <div id="sjFmtBar" class="sj-fmtbar"></div><div id="sheet" dir="ltr"></div>
     <div id="charts"></div>
     <div id="statusbar"></div>
   </main>
@@ -4779,9 +4779,10 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   ];
 
   function buildBar(){
-    if (document.getElementById('sjFmtBar')) return;
     var host = document.querySelector('.MAIN') || document.body;
-    var bar = document.createElement('div');
+    var _exBar = document.getElementById('sjFmtBar');
+    var bar = _exBar || document.createElement('div');
+    while (bar.firstChild) bar.removeChild(bar.firstChild);
     bar.id = 'sjFmtBar';
     bar.className = 'sj-fmtbar';
     var lab = document.createElement('span');
@@ -4798,8 +4799,10 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       bar.appendChild(btn);
     });
     var sheetEl = document.querySelector('.jss_spreadsheet');
-    if (sheetEl && sheetEl.parentElement) sheetEl.parentElement.insertBefore(bar, sheetEl);
-    else host.insertBefore(bar, host.firstChild);
+    if (!bar.isConnected) {
+      if (sheetEl && sheetEl.parentElement) sheetEl.parentElement.insertBefore(bar, sheetEl);
+      else host.insertBefore(bar, host.firstChild);
+    }
   }
 
   function boot(){
