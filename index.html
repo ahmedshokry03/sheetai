@@ -5219,7 +5219,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 
 </script>
 <script id="v46-ask">
-/* v46: اسأل الجدول — الجواب من خلايا الجدول فقط، ولو مش موجود يقول مش موجود */
+/* v46: اسأل الجدول — أي سؤال بيترجع جواب من الخلايا، ومستحيل يعدّل الشيت */
 (function(){
   function norm(s){return String(s==null?'':s).toLowerCase()
     .replace(/[\u064B-\u0652\u0640]/g,'')
@@ -5241,26 +5241,31 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       if(g&&g.getData){var d=g.getData(false,true);if(d&&d.length)return d}}catch(e){}
     var sh=wb.sheets[wb.active];return (sh&&sh.data)||[]}
   function sheetName(wb){try{return wb.sheets[wb.active].name}catch(e){return ''}}
+  var QW=/(^|\s)(كام|كم|ايه|قد ايه|قديه|ليه|لماذا|مين|فين|امتى|متى|هل|ازاي)(\s|$)/;
+  var IMP=/(^|\s)[وف]?(اكتب|اكتبه|احسب|احسبه|ضيف|اضيف|اجمع|جمّع|جمع|رتب|امسح|احذف|غير|غيّر|خلي|اعمل|نسق|نظف|فلتر|حول|اقسم|زود|انقل|سمي)(?=[\s?؟!.,،]|$)/;
   function ask(text,wb){
     if(!wb||!wb.sheets)return null;
     var t=norm(text);if(!t||t.length<3)return null;
-    var d=rows(wb);if(!d||d.length<2)return null;
-    var hdr=(d[0]||[]).map(function(h){return norm(h)});
-    var isQ=/(^|\s)كام(\s|$)|قد ايه|قديه/.test(t);
+    var isQ=(/[?؟]/.test(t)||QW.test(t));
     if(!isQ)return null;
+    var amb=IMP.test(t);
+    if(amb)return {message:'السؤال ده فيه أمر كمان. تحب أجاوبك بالرقم ولا أكتبه في الشيت؟ لو عايزني أعدّل قول «اكتب» وأنا أنفّذ.',actions:[]};
+    var d=rows(wb);if(!d||d.length<2)return {message:'مفيش بيانات في الشيت أجاوب منها، ومش هعدّل فيه حاجة.',actions:[]};
+    var hdr=(d[0]||[]).map(function(h){return norm(h)});
     var want=null;
     if(/كام\s*(صف|سطر|row)|عدد\s*(الصفوف|الاسطر)|صفوف الجدول/.test(t))want='rows';
     else if(/متوسط|average|mean/.test(t))want='avg';
-    else if(/اكبر|اعلي|اقصي|max|highest/.test(t))want='max';
-    else if(/اقل|اصغر|ادني|min|lowest/.test(t))want='min';
+    else if(/(اعلي|اكبر|اقصي|max|highest)/.test(t))want='max';
+    else if(/(اقل|اصغر|ادني|min|lowest)/.test(t))want='min';
+    else if(/مين/.test(t))want='who';
     else if(/عدد|كام مره|count/.test(t))want='count';
     else if(/مجموع|اجمالي|total|sum/.test(t))want='sum';
-    else return null;
     var nm=sheetName(wb);
     var last=d.length;while(last>1&&!(d[last-1]||[]).some(function(v){return v!==''&&v!=null}))last--;
     var nrows=last-1;
     var lastCol=0;for(var c0=0;c0<hdr.length;c0++){if(hdr[c0])lastCol=c0}
     if(want==='rows')return {message:'الجدول فيه '+nrows+' صف بيانات (غير صف العناوين) — A2:'+colL(lastCol)+last+' في شيت «'+nm+'».',actions:[]};
+    if(!want)return {message:'السؤال ده مش من نوع اللي أعرف أجاوبه من الجدول (مجموع، متوسط، أكبر، أصغر، عدد، كام صف)، ومش هعدّل فيه حاجة. لو عايزني أعدّل، اكتب فعل أمر زي «اجمع» أو «رتب».',actions:[]};
     var col=-1,best=0;
     for(var c=0;c<hdr.length;c++){var h=hdr[c];if(!h||h.length<2)continue;
       var cands=[h],hs=h.replace(/^ال/,'');if(hs!==h&&hs.length>=3)cands.push(hs);
@@ -5271,39 +5276,55 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       if(numericCols.length===1){col=numericCols[0]}
       else{
         var names=[];for(var c3=0;c3<hdr.length;c3++){if(hdr[c3])names.push(String((d[0]||[])[c3]).trim())}
-        return {message:'مفيش عمود بالاسم ده في الجدول، فمش هخمّن. الأعمدة اللي عندي: '+(names.join('، ')||'(مفيش عناوين)')+'.',actions:[]};
+        return {message:'مفيش عمود بالاسم ده في الجدول، فمش هخمّن ومش هعدّل حاجة. الأعمدة اللي عندي: '+(names.join('، ')||'(مفيش عناوين)')+'.',actions:[]};
       }
     }
     var vals=[],maxRow=-1,minRow=-1,mx=-Infinity,mn=Infinity,firstRow=-1,lastRow=-1;
     for(var r2=1;r2<=nrows;r2++){
       var v=num((d[r2]||[])[col]);
       if(v===null)continue;
-      vals.push(v);
+      vals.push({v:v,r:r2});
       if(firstRow<0)firstRow=r2;
       lastRow=r2;
       if(v>mx){mx=v;maxRow=r2}
       if(v<mn){mn=v;minRow=r2}
     }
-    var rng=colL(col)+(firstRow+1)+':'+colL(col)+(lastRow+1);
     var label=String((d[0]||[])[col]||'').trim()||colL(col);
-    if(!vals.length)return {message:'عمود «'+label+'» مفيهوش أرقام أحسبها، فمش هخمّن. الخلايا: '+rng+' في «'+nm+'».',actions:[]};
+    if(!vals.length){
+      var hint=/(سعر|اغلي|ارخص|غالي|رخيص|price|تكلفه|قيمه)/.test(t)?/سعر|price|تكلفه|قيمه/:(/(كمي|عدد|qty|quantity)/.test(t)?/كمي|qty|quantity/:(/(اجمالي|total|مبلغ)/.test(t)?/اجمالي|total|مبلغ/:null));
+      var alt=-1;
+      if(hint)for(var ca=0;ca<hdr.length;ca++){if(hint.test(hdr[ca])&&numericCols.indexOf(ca)>=0){alt=ca;break}}
+      if(alt<0&&numericCols.length===1)alt=numericCols[0];
+      if(alt<0)return {message:'عمود «'+label+'» مفيهوش أرقام أحسبها، فمش هخمّن ومش هعدّل حاجة. الخلايا: '+colL(col)+'2:'+colL(col)+(nrows+1)+' في «'+nm+'».',actions:[]};
+      col=alt;label=String((d[0]||[])[col]||'').trim()||colL(col);
+      vals=[];firstRow=-1;lastRow=-1;mx=-Infinity;mn=Infinity;maxRow=-1;minRow=-1;
+      for(var r3=1;r3<=nrows;r3++){var v3=num((d[r3]||[])[col]);if(v3===null)continue;vals.push({v:v3,r:r3});if(firstRow<0)firstRow=r3;lastRow=r3;if(v3>mx){mx=v3;maxRow=r3}if(v3<mn){mn=v3;minRow=r3}}
+      if(!vals.length)return {message:'مفيش أرقام في الجدول أحسب منها، فمش هخمّن ومش هعدّل حاجة.',actions:[]};
+      sum=0;for(var i3=0;i3<vals.length;i3++)sum+=vals[i3].v;
+    }
+    var rng=colL(col)+(firstRow+1)+':'+colL(col)+(lastRow+1);
+    var sum=0;for(var i=0;i<vals.length;i++)sum+=vals[i].v;
     function rowLabel(r){var l=String((d[r]||[])[0]||'').trim();return l?(' عند «'+l+'»'):''}
-    if(want==='sum')return {message:'مجموع «'+label+'» = '+fmt(vals.reduce(function(a,b){return a+b},0))+' — من '+cnt(vals.length)+' في '+rng+'، شيت «'+nm+'».',actions:[]};
-    if(want==='avg')return {message:'متوسط «'+label+'» = '+fmt(vals.reduce(function(a,b){return a+b},0)/vals.length)+' — من '+cnt(vals.length)+' في '+rng+'، شيت «'+nm+'».',actions:[]};
+    var topN=/(اعلي|اكبر|اقل|اصغر)\s*(\d+)/.exec(t);
+    if(topN&&parseInt(topN[2],10)>1){
+      var n=Math.min(parseInt(topN[2],10),vals.length);
+      var desc=/(اعلي|اكبر)/.test(topN[1]);
+      var sorted=vals.slice().sort(function(a,b){return desc?b.v-a.v:a.v-b.v}).slice(0,n);
+      var parts=sorted.map(function(x){return fmt(x.v)+' ('+colL(col)+(x.r+1)+(String((d[x.r]||[])[0]||'').trim()?(' — '+String((d[x.r]||[])[0]).trim()):'')+')'});
+      return {message:(desc?'أعلى ':'أقل ')+n+' في «'+label+'»: '+parts.join('، ')+' — من '+rng+' في «'+nm+'».',actions:[]};
+    }
+    if(want==='sum')return {message:'مجموع «'+label+'» = '+fmt(sum)+' — من '+cnt(vals.length)+' في '+rng+'، شيت «'+nm+'».',actions:[]};
+    if(want==='avg')return {message:'متوسط «'+label+'» = '+fmt(sum/vals.length)+' — من '+cnt(vals.length)+' في '+rng+'، شيت «'+nm+'».',actions:[]};
     if(want==='count')return {message:'عدد الخلايا اللي فيها أرقام في «'+label+'» = '+vals.length+' — في '+rng+'، شيت «'+nm+'».',actions:[]};
-    if(want==='max')return {message:'أكبر «'+label+'» = '+fmt(mx)+rowLabel(maxRow)+' — الخلية '+colL(col)+(maxRow+1)+' في «'+nm+'».',actions:[]};
+    if(want==='max'||want==='who')return {message:'أكبر «'+label+'» = '+fmt(mx)+rowLabel(maxRow)+' — الخلية '+colL(col)+(maxRow+1)+' في «'+nm+'».',actions:[]};
     if(want==='min')return {message:'أصغر «'+label+'» = '+fmt(mn)+rowLabel(minRow)+' — الخلية '+colL(col)+(minRow+1)+' في «'+nm+'».',actions:[]};
-    return null;
+    return {message:'مش لاقي جواب للسؤال ده في الجدول، ومش هعدّل فيه حاجة.',actions:[]};
   }
   window.__askSheet=ask;
   var base=window.__prePlan;
-  function hasAct(b){try{return !!b&&((b.actions&&b.actions.length>0)||!!b.special||!!b.slides||!!b.view||b.freeze!==undefined||b.freezecol!==undefined)}catch(e){return false}}
   window.__prePlan=function(text,wb){
-    var b=null;
-    try{ b=base?base(text,wb):null }catch(e){}
-    if(hasAct(b))return b;
     try{var a=ask(text,wb);if(a)return a}catch(e){}
-    return b;
+    try{return base?base(text,wb):null}catch(e){return null}
   };
 })();
 
