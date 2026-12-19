@@ -640,7 +640,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v63</span><span id="mode" class="mode"></span></div>
+    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v64</span><span id="mode" class="mode"></span></div>
     <div class="langsw" role="group" aria-label="لغة الواجهة"><button type="button" data-l="ar">ع</button><button type="button" data-l="en">A</button><button type="button" data-l="both">ع+A</button></div>
     <nav class="tools" aria-label="الأدوات">
       <div class="grp">
@@ -4939,6 +4939,26 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       if(!rows.length) return {message:'مفيش صفوف فاضية في الشيت — كل الصفوف فيها بيانات.',actions:[]};
       return {message:'مسحت '+rows.length+' صف فاضي (الترقيم اتلم لوحده).',actions:[{type:'delete_rows',rows:rows}]};
     }
+    // unify a date column to yyyy-mm-dd
+    if(/(?:نسق|نسّق|تنسيق|ظبط|ضبط|وحّد|وحد)/.test(t) && /(?:تاريخ|التواريخ)/.test(t)){
+      var dd=sh.data||[], hi=dd[0]||[], ci=-1, i2;
+      for(i2=0;i2<hi.length;i2++){ if(/تاريخ|date/i.test(String(hi[i2]||''))){ ci=i2; break } }
+      if(ci<0){ for(i2=0;i2<hi.length&&ci<0;i2++){ for(var r2=1;r2<Math.min(dd.length,6);r2++){ if(/^\s*\d{1,4}[\/\-\.]\d{1,2}[\/\-\.]\d{1,4}\s*$/.test(String((dd[r2]||[])[i2]||''))){ ci=i2; break } } } }
+      if(ci<0) return {message:'مفيش عمود تاريخ في الشيت ده. اكتب اسم العمود: «نسّق تاريخ عمود الميعاد».',actions:[]};
+      var cells={}, fixed=0, seen=0;
+      for(var r3=1;r3<dd.length;r3++){
+        var v=String((dd[r3]||[])[ci]==null?'':(dd[r3]||[])[ci]).trim(); if(!v) continue; seen++;
+        var m1=/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/.exec(v);
+        var m2=/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/.exec(v);
+        var out=null;
+        if(m1) out=m1[1]+'-'+('0'+m1[2]).slice(-2)+'-'+('0'+m1[3]).slice(-2);
+        else if(m2){ var a1=+m2[1], b1=+m2[2]; out=m2[3]+'-'+('0'+(a1>12?b1:a1)).slice(-2)+'-'+('0'+(a1>12?a1:b1)).slice(-2) }
+        if(out && out!==v){ cells[String.fromCharCode(65+ci)+(r3+1)]=out; fixed++ }
+      }
+      if(!fixed) return {message:'عمود "'+String(hi[ci]||'التاريخ')+'" كله متنسّق صح خلاص (yyyy-mm-dd) — '+seen+' تاريخ، مفيش حاجة تتغير.',actions:[]};
+      return {message:'وحّدت تنسيق التاريخ في عمود "'+String(hi[ci]||'التاريخ')+'" لـ yyyy-mm-dd — عدّلت '+fixed+' من '+seen+' تاريخ.',actions:[{type:'set_cells',cells:cells}]};
+    }
+
     return null;
   }
   window.__r63=rules;
@@ -4957,7 +4977,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
         try{ A.grid[A.wb.active].updateSelectionFromCoords&&A.grid[A.wb.active].updateSelectionFromCoords(0,0) }catch(e){}
         return Promise.resolve(r.message);
       }
-      if(r&&!r.actions.length){ return Promise.resolve(r.message) }
+      if(r&&!r.actions.length){ try{var lg=document.getElementById('log');if(lg){var dv=document.createElement('div');dv.className='m a';dv.textContent=r.message;lg.appendChild(dv);lg.scrollTop=lg.scrollHeight}}catch(e){} return Promise.resolve(r.message) }
       return orig(cmd);
     };
   }
