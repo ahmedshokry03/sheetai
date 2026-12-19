@@ -686,7 +686,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     <div class="examples" id="examples"></div>
     <div id="palette" aria-label="أوامر جاهزة بضغطة واحدة"></div>
     <div id="budget" class="budget" hidden></div>
-    <div id="firstRun" class="firstrun" hidden>
+    <div id="firstRun" class="firstrun">
       <p class="fr-line">اكتب أو قول اللي عايزه بالعربي، أو اسحب ملف إكسل/CSV — وهي بتنفذه. شغالة من غير إعدادات في: ترتيب، فلترة، جمع ومتوسط، معادلات، تنظيف، رسوم، جدول محوري.</p>
       <button type="button" id="firstRunEg" class="fr-eg">جرّب: <b>اعمل جدول مصاريف الشهر</b></button>
     </div>
@@ -4854,6 +4854,11 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 })();
 
 </script>
+<style id="v43-cls">/* v43: reserve the final sheet/chat geometry so the app boot does not shift the page */
+main{overflow:hidden}
+#sheet{height:36.5dvh;min-height:36.5dvh;overflow:hidden}
+.chat{height:46dvh;min-height:46dvh}
+</style>
 <script id="v38-js">
 /* ===== v38: Excel-style error display in cells (Error: #NUM! -> #NUM!) ===== */
 (function(){
