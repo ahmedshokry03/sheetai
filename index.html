@@ -642,7 +642,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><span class="logo" data-ic="xlsx"></span><h1 class="bn">شيت AI</h1><span class="ver" id="appVer" title="إصدار التطبيق">v74</span><span id="mode" class="mode"></span></div>
+    <div class="brand"><span class="logo" data-ic="xlsx"></span><h1 class="bn">شيت AI</h1><span class="ver" id="appVer" title="إصدار التطبيق">v75</span><span id="mode" class="mode"></span></div>
     <div class="langsw" role="group" aria-label="لغة الواجهة"><button type="button" data-l="ar">ع</button><button type="button" data-l="en">A</button><button type="button" data-l="both">ع+A</button></div>
     <nav class="tools" aria-label="الأدوات">
       <div class="grp">
@@ -686,6 +686,27 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     <button id="findclose" title="إغلاق (Esc)">×</button>
   </div>
 </header>
+<script id="sai-mobbar-early">
+/* v75: the phone action bar exists in the page from the first paint, so the header keeps its height */
+(function(){
+  var top=document.querySelector('.top'); if(!top||document.getElementById('mobbar'))return;
+  var bar=document.createElement('div'); bar.id='mobbar';
+  bar.addEventListener('click',function(ev){
+    var b=ev.target.closest?ev.target.closest('button'):null; if(!b)return;
+    var id=b.getAttribute('data-src'); if(!id)return;
+    var s=document.getElementById(id); if(s&&!s.disabled)s.click();
+  });
+  [['btnUndo','تراجع'],['btnExport','حفظ إكسل'],['btnTools','أدوات']].forEach(function(p){
+    var src=document.getElementById(p[0]);
+    var b=document.createElement('button'); b.type='button'; b.className='ibtn';
+    b.title=p[1]; b.setAttribute('aria-label',p[1]); b.setAttribute('data-src',p[0]);
+    var svg=src&&src.querySelector('svg'); if(svg)b.innerHTML=svg.outerHTML;
+    bar.appendChild(b);
+  });
+  var pinned=top.querySelector('.grp.pinned');
+  if(pinned)top.insertBefore(bar,pinned); else top.appendChild(bar);
+})();
+</script>
   <main>
     <div id="fxbar" dir="ltr"><span id="fxname">A1</span><span class="fxic">fx</span><div id="fxval" dir="auto"></div></div>
     <div id="sjFmtBar" class="sj-fmtbar"></div><div id="sheet" dir="ltr"></div>
@@ -808,16 +829,16 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     top.dataset.v3 = '1';
 
     /* ---- phone action bar ---- */
-    var bar = document.createElement('div');
-    bar.id = 'mobbar';
-    [['btnUndo', 'تراجع'], ['btnExport', 'حفظ إكسل'], ['btnTools', 'أدوات']].forEach(function (p) {
+    var bar = document.getElementById('mobbar'), __pre = !!bar;
+    if (!bar) { bar = document.createElement('div'); bar.id = 'mobbar'; }
+    if (!__pre) [['btnUndo', 'تراجع'], ['btnExport', 'حفظ إكسل'], ['btnTools', 'أدوات']].forEach(function (p) {
       var b = document.createElement('button');
       b.type = 'button'; b.title = p[1]; b.setAttribute('aria-label', p[1]);
       b.innerHTML = iconOf(p[0]);
       b.onclick = function () { var t = src(p[0]); if (t && !t.disabled) t.click(); };
       bar.appendChild(b);
     });
-    if (pinned) top.insertBefore(bar, pinned); else top.appendChild(bar);
+    if (!__pre) { if (pinned) top.insertBefore(bar, pinned); else top.appendChild(bar); }
 
     /* ---- rebuild the overflow menu, keeping the original items' handlers ---- */
     var keep = {};                       /* real handlers that already live in the menu */
