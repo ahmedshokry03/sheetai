@@ -5,7 +5,7 @@ main{overflow:hidden}
 #sheet{height:36.5dvh;min-height:36.5dvh;overflow:hidden}
 .chat{height:46dvh;min-height:46dvh}
 </style>
-<style id="v50-ver">.ver{font-size:9.5px;font-weight:700;color:#7c8783;background:#f1f0ec;border:1px solid #e3e0d8;border-radius:6px;padding:1px 5px;margin-inline-start:5px;vertical-align:middle;direction:ltr;unicode-bidi:isolate;letter-spacing:.02em}</style>
+<style id="v50-ver">.ver{font-size:11px;font-weight:700;color:#55625e;background:#f1f0ec;border:1px solid #d9d5cc;border-radius:6px;padding:1px 6px;margin-inline-start:5px;vertical-align:middle;direction:ltr;unicode-bidi:isolate;letter-spacing:.02em}h1.bn{margin:0;padding:0;font:inherit;font-weight:inherit;line-height:inherit;display:inline}</style>
 <style id="v49-tabs">.jtabs-border{display:none!important}.jtabs-headers,.jtabs-headers-container{scrollbar-width:none;-ms-overflow-style:none}
 .jtabs-headers::-webkit-scrollbar,.jtabs-headers-container::-webkit-scrollbar{display:none;height:0;width:0}</style>
 <style id="v28-css">
@@ -640,7 +640,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v66</span><span id="mode" class="mode"></span></div>
+    <div class="brand"><span class="logo" data-ic="xlsx"></span><h1 class="bn">شيت AI</h1><span class="ver" id="appVer" title="إصدار التطبيق">v68</span><span id="mode" class="mode"></span></div>
     <div class="langsw" role="group" aria-label="لغة الواجهة"><button type="button" data-l="ar">ع</button><button type="button" data-l="en">A</button><button type="button" data-l="both">ع+A</button></div>
     <nav class="tools" aria-label="الأدوات">
       <div class="grp">
@@ -5072,6 +5072,42 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   wrap();
 })();
 </script>
+<script id="v67-js">
+/* v67: first ten seconds — one ready-made command, one tap, the sheet visibly changes; the rest of the chips appear after */
+(function(){
+  var tries=0;
+  function ready(){
+    var A=window.__app, box=document.getElementById('saiStart');
+    if(!A||!A.runCommand||!box||document.getElementById('saiDemo')){ if(tries++<160) setTimeout(ready,150); return }
+    var wrap=document.createElement('div'); wrap.id='saiDemo';
+    wrap.style.cssText='display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 12px 4px';
+    var cmd='رتّب حسب السعر';
+    var b=document.createElement('button'); b.type='button';
+    b.style.cssText='font:inherit;font-size:15.5px;font-weight:800;color:#fff;background:#0b6b57;border:0;border-radius:14px;padding:14px 22px;min-height:52px;box-shadow:0 6px 18px rgba(11,107,87,.25);cursor:pointer';
+    b.textContent='دوس وشوف الشيت بيتغيّر';
+    var hint=document.createElement('div');
+    hint.style.cssText='font-size:12px;color:#7c8783';
+    hint.textContent='الأمر: «'+cmd+'» — بيتنفّذ على جهازك';
+    wrap.appendChild(b); wrap.appendChild(hint);
+    box.parentNode.insertBefore(wrap, box);
+    box.style.display='none';
+    b.onclick=function(){
+      b.disabled=true; b.style.opacity='.7';
+      try{ A.runCommand(cmd) }catch(e){}
+      setTimeout(function(){
+        wrap.remove();
+        box.style.display='';
+        var lab=document.createElement('div');
+        lab.id='saiTry';
+        lab.style.cssText='font-size:12.5px;font-weight:700;color:#14503f;text-align:center;padding:8px 12px 2px';
+        lab.textContent='جرّب بنفسك — أو اكتب أي أمر في المربع تحت';
+        box.parentNode.insertBefore(lab, box);
+      }, 700);
+    };
+  }
+  ready();
+})();
+</script>
 <style id="sai-v57-css">
 #saiStart{display:flex;gap:8px;flex-wrap:wrap;padding:8px 12px 4px;justify-content:center}
 #saiStart button{border:1px solid #cfe3da;background:#f5fbf8;color:#14503f;border-radius:999px;padding:8px 13px;font:inherit;font-size:13px;font-weight:600;min-height:40px}
@@ -5080,8 +5116,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 #saiNote{display:flex;align-items:center;gap:8px;justify-content:center;padding:6px 14px 0;font-size:12.5px;color:#7c8783}
 #saiNote b{color:#14503f;font-weight:700}
 #saiNote button{border:0;background:transparent;color:#9aa5a1;font-size:16px;line-height:1;padding:2px 6px;cursor:pointer}
-#saiTrust{font-size:11px;line-height:1.5;color:#9aa5a1;text-align:center;padding:1px 12px 3px}
-[data-theme=dark] #saiTrust{color:#7b8a85}
+#saiTrust{font-size:11.5px;line-height:1.5;color:#55625e;text-align:center;padding:1px 12px 3px}
+[data-theme=dark] #saiTrust{color:#a9b8b3}
 [data-theme=dark] #saiNote{color:#93a39e}
 [data-theme=dark] #saiNote b{color:#7fd6bf}
 [data-theme=dark] #saiStart button{background:#16241f;border-color:#2b3d36;color:#cfe8df}
@@ -5130,8 +5166,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   }
   function note(){
     var box=document.getElementById('saiStart'); if(!box||document.getElementById('saiNote')) return;
-    var d=document.createElement('div'); d.id='saiNote';
-    var sp=document.createElement('span'); sp.innerHTML='دي <b>بيانات تجريبية</b> — دوس أي زر وشوف';
+    var d=document.createElement('div'); d.id='saiNote'; d.setAttribute('role','contentinfo');
+    var sp=document.createElement('span'); sp.innerHTML='دي <b>بيانات تجريبية</b> — دوس أي زر وشوف'; sp.style.color='#55625e';
     var x=document.createElement('button'); x.type='button'; x.setAttribute('aria-label','إغلاق'); x.textContent='×';
     x.onclick=function(){ d.remove() };
     d.appendChild(sp); d.appendChild(x);
@@ -5139,7 +5175,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   }
   function trust(){
     var f=document.getElementById('form'); if(!f||document.getElementById('saiTrust')) return;
-    var d=document.createElement('div'); d.id='saiTrust';
+    var d=document.createElement('div'); d.id='saiTrust'; d.setAttribute('role','contentinfo');
     d.textContent='الأوامر بتتنفذ على جهازك — الترجمة الصوتية اختيارية';
     f.parentNode.insertBefore(d,f);
   }
