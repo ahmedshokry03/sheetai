@@ -5218,5 +5218,95 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 })();
 
 </script>
+<script id="v46-ask">
+/* v46: اسأل الجدول — الجواب من خلايا الجدول فقط، ولو مش موجود يقول مش موجود */
+(function(){
+  function norm(s){return String(s==null?'':s).toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g,'')
+    .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+    .replace(/[\u0660-\u0669]/g,function(c){return String(c.charCodeAt(0)-1632)})
+    .replace(/[\u06F0-\u06F9]/g,function(c){return String(c.charCodeAt(0)-1776)})
+    .replace(/[٬,]/g,'')
+    .replace(/\s+/g,' ').trim()}
+  function num(v){
+    if(typeof v==='number')return isFinite(v)?v:null;
+    var s=String(v==null?'':v).replace(/[\u0660-\u0669]/g,function(c){return String(c.charCodeAt(0)-1632)}).replace(/,/g,'').replace(/[^\d.\-]/g,'').trim();
+    if(s===''||s==='-'||s==='.')return null;
+    var f=parseFloat(s);return isFinite(f)?f:null}
+  function colL(i){var s='';i=i+1;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
+  function cnt(n){return n===1?'خلية واحدة':n===2?'خليتين':(n+' خلايا')}
+  function fmt(n){try{var r=Math.round(n*100)/100;return r.toLocaleString('en-US',{maximumFractionDigits:2})}catch(e){return String(n)}}
+  function rows(wb){
+    try{var app=window.__app;var g=app&&app.grid&&(app.grid[0]||app.grid);
+      if(g&&g.getData){var d=g.getData(false,true);if(d&&d.length)return d}}catch(e){}
+    var sh=wb.sheets[wb.active];return (sh&&sh.data)||[]}
+  function sheetName(wb){try{return wb.sheets[wb.active].name}catch(e){return ''}}
+  function ask(text,wb){
+    if(!wb||!wb.sheets)return null;
+    var t=norm(text);if(!t||t.length<3)return null;
+    var d=rows(wb);if(!d||d.length<2)return null;
+    var hdr=(d[0]||[]).map(function(h){return norm(h)});
+    var isQ=/(^|\s)كام(\s|$)|قد ايه|قديه/.test(t);
+    if(!isQ)return null;
+    var want=null;
+    if(/كام\s*(صف|سطر|row)|عدد\s*(الصفوف|الاسطر)|صفوف الجدول/.test(t))want='rows';
+    else if(/متوسط|average|mean/.test(t))want='avg';
+    else if(/اكبر|اعلي|اقصي|max|highest/.test(t))want='max';
+    else if(/اقل|اصغر|ادني|min|lowest/.test(t))want='min';
+    else if(/عدد|كام مره|count/.test(t))want='count';
+    else if(/مجموع|اجمالي|total|sum/.test(t))want='sum';
+    else return null;
+    var nm=sheetName(wb);
+    var last=d.length;while(last>1&&!(d[last-1]||[]).some(function(v){return v!==''&&v!=null}))last--;
+    var nrows=last-1;
+    var lastCol=0;for(var c0=0;c0<hdr.length;c0++){if(hdr[c0])lastCol=c0}
+    if(want==='rows')return {message:'الجدول فيه '+nrows+' صف بيانات (غير صف العناوين) — A2:'+colL(lastCol)+last+' في شيت «'+nm+'».',actions:[]};
+    var col=-1,best=0;
+    for(var c=0;c<hdr.length;c++){var h=hdr[c];if(!h||h.length<2)continue;
+      var cands=[h],hs=h.replace(/^ال/,'');if(hs!==h&&hs.length>=3)cands.push(hs);
+      for(var k=0;k<cands.length;k++){var cand=cands[k];if(t.indexOf(cand)>=0&&cand.length>best){best=cand.length;col=c}}}
+    var numericCols=[];
+    for(var c2=0;c2<(d[0]||[]).length;c2++){var has=false;for(var r=1;r<=nrows;r++){if(num((d[r]||[])[c2])!==null){has=true;break}}if(has)numericCols.push(c2)}
+    if(col<0){
+      if(numericCols.length===1){col=numericCols[0]}
+      else{
+        var names=[];for(var c3=0;c3<hdr.length;c3++){if(hdr[c3])names.push(String((d[0]||[])[c3]).trim())}
+        return {message:'مفيش عمود بالاسم ده في الجدول، فمش هخمّن. الأعمدة اللي عندي: '+(names.join('، ')||'(مفيش عناوين)')+'.',actions:[]};
+      }
+    }
+    var vals=[],maxRow=-1,minRow=-1,mx=-Infinity,mn=Infinity,firstRow=-1,lastRow=-1;
+    for(var r2=1;r2<=nrows;r2++){
+      var v=num((d[r2]||[])[col]);
+      if(v===null)continue;
+      vals.push(v);
+      if(firstRow<0)firstRow=r2;
+      lastRow=r2;
+      if(v>mx){mx=v;maxRow=r2}
+      if(v<mn){mn=v;minRow=r2}
+    }
+    var rng=colL(col)+(firstRow+1)+':'+colL(col)+(lastRow+1);
+    var label=String((d[0]||[])[col]||'').trim()||colL(col);
+    if(!vals.length)return {message:'عمود «'+label+'» مفيهوش أرقام أحسبها، فمش هخمّن. الخلايا: '+rng+' في «'+nm+'».',actions:[]};
+    function rowLabel(r){var l=String((d[r]||[])[0]||'').trim();return l?(' عند «'+l+'»'):''}
+    if(want==='sum')return {message:'مجموع «'+label+'» = '+fmt(vals.reduce(function(a,b){return a+b},0))+' — من '+cnt(vals.length)+' في '+rng+'، شيت «'+nm+'».',actions:[]};
+    if(want==='avg')return {message:'متوسط «'+label+'» = '+fmt(vals.reduce(function(a,b){return a+b},0)/vals.length)+' — من '+cnt(vals.length)+' في '+rng+'، شيت «'+nm+'».',actions:[]};
+    if(want==='count')return {message:'عدد الخلايا اللي فيها أرقام في «'+label+'» = '+vals.length+' — في '+rng+'، شيت «'+nm+'».',actions:[]};
+    if(want==='max')return {message:'أكبر «'+label+'» = '+fmt(mx)+rowLabel(maxRow)+' — الخلية '+colL(col)+(maxRow+1)+' في «'+nm+'».',actions:[]};
+    if(want==='min')return {message:'أصغر «'+label+'» = '+fmt(mn)+rowLabel(minRow)+' — الخلية '+colL(col)+(minRow+1)+' في «'+nm+'».',actions:[]};
+    return null;
+  }
+  window.__askSheet=ask;
+  var base=window.__prePlan;
+  function hasAct(b){try{return !!b&&((b.actions&&b.actions.length>0)||!!b.special||!!b.slides||!!b.view||b.freeze!==undefined||b.freezecol!==undefined)}catch(e){return false}}
+  window.__prePlan=function(text,wb){
+    var b=null;
+    try{ b=base?base(text,wb):null }catch(e){}
+    if(hasAct(b))return b;
+    try{var a=ask(text,wb);if(a)return a}catch(e){}
+    return b;
+  };
+})();
+
+</script>
 </body>
 </html>
