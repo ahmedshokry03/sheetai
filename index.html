@@ -640,7 +640,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v57</span><span id="mode" class="mode"></span></div>
+    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v58</span><span id="mode" class="mode"></span></div>
     <div class="langsw" role="group" aria-label="لغة الواجهة"><button type="button" data-l="ar">ع</button><button type="button" data-l="en">A</button><button type="button" data-l="both">ع+A</button></div>
     <nav class="tools" aria-label="الأدوات">
       <div class="grp">
@@ -4873,6 +4873,11 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 #saiStart button{border:1px solid #cfe3da;background:#f5fbf8;color:#14503f;border-radius:999px;padding:8px 13px;font:inherit;font-size:13px;font-weight:600;min-height:40px}
 #saiStart button:active{transform:scale(.98)}
 #saiStart .sai-empty{background:#fff;border-color:#e3e0d8;color:#6f7b77}
+#saiNote{display:flex;align-items:center;gap:8px;justify-content:center;padding:6px 14px 0;font-size:12.5px;color:#7c8783}
+#saiNote b{color:#14503f;font-weight:700}
+#saiNote button{border:0;background:transparent;color:#9aa5a1;font-size:16px;line-height:1;padding:2px 6px;cursor:pointer}
+[data-theme=dark] #saiNote{color:#93a39e}
+[data-theme=dark] #saiNote b{color:#7fd6bf}
 [data-theme=dark] #saiStart button{background:#16241f;border-color:#2b3d36;color:#cfe8df}
 [data-theme=dark] #saiStart .sai-empty{background:#12191d;border-color:#27373d;color:#93a39e}
 .sai-think{display:inline-flex;align-items:center;gap:8px;color:#6f7b77;font-size:12.5px}
@@ -4910,6 +4915,21 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     try{ window.__silent=1; window.__app.runToolAction({type:'set_cells',cells:cells},''); }catch(e){}
     setTimeout(function(){window.__silent=0},600);
   }
+  function killIntro(){
+    var g=document.getElementById('introGo'); if(!g) return false;
+    var n=g; while(n&&n.parentNode&&n.parentNode!==document.body) n=n.parentNode;
+    if(n&&n.parentNode===document.body&&n.id!=='log'){ n.remove(); return true }
+    return false;
+  }
+  function note(){
+    var box=document.getElementById('saiStart'); if(!box||document.getElementById('saiNote')) return;
+    var d=document.createElement('div'); d.id='saiNote';
+    var sp=document.createElement('span'); sp.innerHTML='دي <b>بيانات تجريبية</b> — دوس أي زر وشوف';
+    var x=document.createElement('button'); x.type='button'; x.setAttribute('aria-label','إغلاق'); x.textContent='×';
+    x.onclick=function(){ d.remove() };
+    d.appendChild(sp); d.appendChild(x);
+    box.parentNode.insertBefore(d, box);
+  }
   function chips(){
     var fr=document.getElementById('firstRun'); if(!fr||document.getElementById('saiStart')) return;
     var box=document.createElement('div'); box.id='saiStart';
@@ -4937,7 +4957,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     var t=null,start=0,node=null;
     function stop(){ if(t){clearInterval(t);t=null} if(node&&node.parentNode)node.parentNode.removeChild(node); node=null; }
     new MutationObserver(function(){
-      var msgs=log.querySelectorAll('.m');
+      var msgs=Array.prototype.filter.call(log.querySelectorAll('.m'),function(m){return m.className.indexOf('sai-think')<0});
       if(!msgs.length) return stop();
       var last=msgs[msgs.length-1];
       var isUser=last.className.indexOf('m u')>=0;
@@ -4956,8 +4976,11 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     if(window.__app&&window.__app.wb&&window.__app.grid&&window.__app.grid[0]){
       clearInterval(iv);
       try{ seed() }catch(e){}
-      setTimeout(function(){try{chips();mobbar();think()}catch(e){}},400);
-      setTimeout(function(){try{chips();mobbar()}catch(e){}},1500);
+      try{ localStorage.setItem('sheetai.introSeen','1') }catch(e){}
+      try{ killIntro() }catch(e){}
+      setTimeout(function(){try{chips();note();mobbar();killIntro()}catch(e){}},400);
+      setTimeout(function(){try{chips();note();mobbar();killIntro()}catch(e){}},1500);
+      setTimeout(function(){try{killIntro()}catch(e){}},2600);
     } else if(tries>60){ clearInterval(iv) }
   },150);
 })();
