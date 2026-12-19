@@ -640,7 +640,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v65</span><span id="mode" class="mode"></span></div>
+    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v66</span><span id="mode" class="mode"></span></div>
     <div class="langsw" role="group" aria-label="لغة الواجهة"><button type="button" data-l="ar">ع</button><button type="button" data-l="en">A</button><button type="button" data-l="both">ع+A</button></div>
     <nav class="tools" aria-label="الأدوات">
       <div class="grp">
@@ -4939,6 +4939,38 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       if(!rows.length) return {message:'مفيش صفوف فاضية في الشيت — كل الصفوف فيها بيانات.',actions:[]};
       return {message:'مسحت '+rows.length+' صف فاضي (الترقيم اتلم لوحده).',actions:[{type:'delete_rows',rows:rows}]};
     }
+    // duplicate the sheet (a copy inside the file, not a download)
+    if(/(?:اعمل|عمل|خد|هات|اعملي)\s+(?:لي\s+)?(?:نسخه|نسخة|كوبي|copy)/.test(t) && /(?:الشيت|الورقه|الورقة|الجدول|sheet)/.test(t) && !/(?:اكسل|xlsx|نزل|صدر)/.test(t)){
+      return {message:'عملت نسخة من الشيت في تاب جديد بنفس البيانات — الشيت الأصلي زي ما هو.',actions:[{type:'duplicate_sheet'}]};
+    }
+
+    // clear the whole sheet, with the undo hint instead of a confirmation dialog
+    if(/(?:امسح|احذف|شيل|فضي|فضّي|نضف|نظف)/.test(t) && /(?:كل\s*(?:حاجه|حاجة|شئ|شي)|الشيت\s*كله|الجدول\s*كله|كل\s*البيانات)/.test(t)){
+      return {message:'مسحت الشيت كله — تقدر ترجّعه بـ «تراجع» في أي وقت.',actions:[{type:'clear_sheet'}]};
+    }
+
+    // colour / bold a row or the header
+    if(/(?:لون|لوّن|صبغ|عريض|نسّق|نسق|كبر|كبّر)/.test(t) && /(?:الصف\s*(?:الاول|الأول|1)|العناوين|الهيدر|header)/.test(t)){
+      var bg=/اخضر|أخضر|green/.test(t)?'#e7f6ef':/اصفر|أصفر|yellow/.test(t)?'#fff6d6':/احمر|أحمر|red/.test(t)?'#fdeaea':'#eef3f1';
+      return {message:'لوّنت صف العناوين — دوس تراجع لو مش عايزه.',actions:[{type:'format',range:'header',bg:bg,bold:true}]};
+    }
+
+    // add an empty row at the end
+    if(/(?:ضيف|اضف|أضف|زود)\s+(?:لي\s+)?(?:صف|سطر)/.test(t) && !/(?:عمود|حذف|امسح|شيل)/.test(t)){
+      return {message:'ضفت صف جديد في آخر الجدول — اكتب فيه على طول.',rows:1};
+    }
+
+    // merge two columns into a new one
+    if(/(?:جمع|جمّع|اجمع|ضم|اضم|حط)/.test(t) && /في\s+عمود/.test(t)){
+      var hdr0=(sh.data[0]||[]).map(function(x){return String(x==null?'':x).trim()});
+      var found=[];
+      hdr0.forEach(function(h,i){ if(h && t.indexOf(h)>=0 && found.length<2) found.push({h:h,i:i}) });
+      if(found.length===2){
+        var f2=String.fromCharCode(65+found[0].i)+'{r}+'+String.fromCharCode(65+found[1].i)+'{r}';
+        return {message:'ضفت عمود "'+found[0].h+' + '+found[1].h+'" بمعادلة ='+f2.replace(/\{r\}/g,'')+' — بتتحسب لكل صف.',actions:[{type:'add_column',header:found[0].h+' + '+found[1].h,formula:'='+f2}]};
+      }
+    }
+
     // delete the last column
     if(/(?:شيل|احذف|امسح|الغي|ألغي)/.test(t) && /(?:الاخير|الأخير|الاخيره|الأخيرة|الاخيرة)/.test(t) && /عمود/.test(t)){
       var hh=(sh.data[0]||[]), last=-1;
@@ -5032,6 +5064,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
         try{ A.grid[A.wb.active].updateSelectionFromCoords&&A.grid[A.wb.active].updateSelectionFromCoords(0,0) }catch(e){}
         return Promise.resolve(r.message);
       }
+      if(r&&r.rows){ try{var g2=A.grid[A.wb.active],d2=A.wb.sheets[A.wb.active].data,lr=d2.length;g2.insertRow(1,lr,1)}catch(e){} try{var lg=document.getElementById('log');if(lg){var dv=document.createElement('div');dv.className='m a';dv.textContent=r.message;lg.appendChild(dv);lg.scrollTop=lg.scrollHeight}}catch(e){} return Promise.resolve(r.message) }
       if(r&&!r.actions.length){ try{var lg=document.getElementById('log');if(lg){var dv=document.createElement('div');dv.className='m a';dv.textContent=r.message;lg.appendChild(dv);lg.scrollTop=lg.scrollHeight}}catch(e){} return Promise.resolve(r.message) }
       return orig(cmd);
     };
