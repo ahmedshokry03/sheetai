@@ -640,7 +640,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v49</span><span id="mode" class="mode"></span></div>
+    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v51</span><span id="mode" class="mode"></span></div>
     <div class="langsw" role="group" aria-label="لغة الواجهة"><button type="button" data-l="ar">ع</button><button type="button" data-l="en">A</button><button type="button" data-l="both">ع+A</button></div>
     <nav class="tools" aria-label="الأدوات">
       <div class="grp">
@@ -2989,12 +2989,13 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       var obj; try{ obj=JSON.parse(raw) }catch(e){ return 0 }
       var sheets=obj.sheets||[]; if(!sheets.length) return 0;
       var n=0;
-      restoring=true;
+      restoring=true; window.__silent=true;
       sheets.forEach(function(sh){
         var cells={}, data=sh.data||[];
         for(var r=0;r<data.length;r++){ var row=data[r]||[]; for(var c=0;c<row.length;c++){ var v=row[c]; if(v!==''&&v!=null){ cells[colName(c)+(r+1)]=v; n++ } } }
         if(Object.keys(cells).length){ try{ A.runToolAction({type:'set_cells', sheet:sh.name, cells:cells}, 'استرجاع') }catch(e){} }
       });
+      window.__silent=false;
       setTimeout(function(){ restoring=false; lastSig=sig() }, 2500);
       return n;
     }
