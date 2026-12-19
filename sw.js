@@ -1,5 +1,5 @@
 // شيت AI — service worker: instant second open, works offline, and still picks up new builds.
-const V = 'sheetai-v29';
+const V = 'sheetai-v30';
 const PRECACHE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './app.js', './lib-exceljs.js', './lib-pptx.js'];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(V).then((c) => c.addAll(PRECACHE)).catch(() => {})); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
