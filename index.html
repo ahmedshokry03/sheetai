@@ -640,7 +640,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v56</span><span id="mode" class="mode"></span></div>
+    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v57</span><span id="mode" class="mode"></span></div>
     <div class="langsw" role="group" aria-label="لغة الواجهة"><button type="button" data-l="ar">ع</button><button type="button" data-l="en">A</button><button type="button" data-l="both">ع+A</button></div>
     <nav class="tools" aria-label="الأدوات">
       <div class="grp">
@@ -4867,6 +4867,100 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   }
 })();
 
+</script>
+<style id="sai-v57-css">
+#saiStart{display:flex;gap:8px;flex-wrap:wrap;padding:8px 12px 4px;justify-content:center}
+#saiStart button{border:1px solid #cfe3da;background:#f5fbf8;color:#14503f;border-radius:999px;padding:8px 13px;font:inherit;font-size:13px;font-weight:600;min-height:40px}
+#saiStart button:active{transform:scale(.98)}
+#saiStart .sai-empty{background:#fff;border-color:#e3e0d8;color:#6f7b77}
+[data-theme=dark] #saiStart button{background:#16241f;border-color:#2b3d36;color:#cfe8df}
+[data-theme=dark] #saiStart .sai-empty{background:#12191d;border-color:#27373d;color:#93a39e}
+.sai-think{display:inline-flex;align-items:center;gap:8px;color:#6f7b77;font-size:12.5px}
+.sai-think i{width:7px;height:7px;border-radius:50%;background:#0b6b57;display:inline-block;animation:saiPulse 1s infinite}
+@keyframes saiPulse{0%,100%{opacity:.25}50%{opacity:1}}
+</style>
+<script id="sai-v57-js">
+(function(){
+  var tries=0;
+  function colName(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
+  function sampleRows(){return [
+    ['الصنف','الكمية','سعر الوحدة','الإجمالي','التاريخ'],
+    ['طماطم',120,25.5,'=B2*C2','2026-12-01'],
+    ['خيار',80,18,'=B3*C3','2026-12-02'],
+    ['بصل',200,10,'=B4*C4','2026-12-03'],
+    ['بطاطس',150,14.75,'=B5*C5','2026-12-04'],
+    ['فلفل',60,32,'=B6*C6','2026-12-05'],
+    ['باذنجان',95,16.5,'=B7*C7','2026-12-06'],
+    ['كوسة',110,12,'=B8*C8','2026-12-07'],
+    ['جزر',140,9.25,'=B9*C9','2026-12-08'],
+    ['بقدونس',45,7,'=B10*C10','2026-12-09'],
+    ['كزبرة',50,6.5,'=B11*C11','2026-12-10'],
+    ['شبت',40,6,'=B12*C12','2026-12-11'],
+    ['جرجير',35,11,'=B13*C13','2026-12-12']
+  ]}
+  function isEmptySheet(){
+    var d=(window.__app.wb.sheets[window.__app.wb.active||0]||{}).data||[];
+    for(var i=0;i<d.length;i++){var r=d[i]||[];for(var j=0;j<r.length;j++){if(String(r[j]==null?'':r[j]).trim()!=='')return false}}
+    return true;
+  }
+  function seed(){
+    if(!isEmptySheet()) return;
+    var rows=sampleRows(), cells={};
+    rows.forEach(function(r,i){r.forEach(function(v,j){ if(v!==''&&v!=null) cells[colName(j)+(i+1)]=v })});
+    try{ window.__silent=1; window.__app.runToolAction({type:'set_cells',cells:cells},''); }catch(e){}
+    setTimeout(function(){window.__silent=0},600);
+  }
+  function chips(){
+    var fr=document.getElementById('firstRun'); if(!fr||document.getElementById('saiStart')) return;
+    var box=document.createElement('div'); box.id='saiStart';
+    function mk(label,cmd,cls){var b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;
+      b.onclick=function(){try{window.__app.runCommand(cmd)}catch(e){};box.style.display='none'};return b}
+    box.appendChild(mk('اجمع الكمية','اجمع عمود الكمية'));
+    box.appendChild(mk('رتّب حسب السعر','رتّب حسب عمود سعر الوحدة'));
+    box.appendChild(mk('اعمل رسم بياني للكمية','اعمل رسم بياني للكمية'));
+    box.appendChild(mk('ابدأ بشيت فاضي','', 'sai-empty')).onclick=function(){try{window.__app.reset()}catch(e){};box.style.display='none';fr.style.display='none'};
+    fr.parentNode.insertBefore(box, fr.nextSibling);
+  }
+  function mobbar(){
+    var mb=document.getElementById('mobbar'); if(!mb||document.getElementById('mbExport')) return;
+    [['btnExport','mbExport'],['btnPrint','mbPrint']].forEach(function(pair){
+      var src=document.getElementById(pair[0]); if(!src) return;
+      var b=document.createElement('button'); b.type='button'; b.id=pair[1]; b.className='ibtn';
+      b.title=src.title||''; b.setAttribute('aria-label',src.title||'');
+      b.innerHTML=src.innerHTML;
+      b.onclick=function(){ src.click() };
+      mb.insertBefore(b, mb.firstChild);
+    });
+  }
+  function think(){
+    var log=document.getElementById('log'); if(!log||log.__saiThink) return; log.__saiThink=1;
+    var t=null,start=0,node=null;
+    function stop(){ if(t){clearInterval(t);t=null} if(node&&node.parentNode)node.parentNode.removeChild(node); node=null; }
+    new MutationObserver(function(){
+      var msgs=log.querySelectorAll('.m');
+      if(!msgs.length) return stop();
+      var last=msgs[msgs.length-1];
+      var isUser=last.className.indexOf('m u')>=0;
+      if(isUser && !node){
+        start=Date.now();
+        node=document.createElement('div'); node.className='m a sai-think';
+        node.innerHTML='<i></i><span>بفكر… ٠ث</span>';
+        log.appendChild(node);
+        t=setInterval(function(){var s=Math.round((Date.now()-start)/1000);
+          var sp=node&&node.querySelector('span'); if(sp) sp.textContent='بفكر… '+String(s).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d]})+'ث'},500);
+      } else if(!isUser && node){ stop(); }
+    }).observe(log,{childList:true,subtree:true});
+  }
+  var iv=setInterval(function(){
+    tries++;
+    if(window.__app&&window.__app.wb&&window.__app.grid&&window.__app.grid[0]){
+      clearInterval(iv);
+      try{ seed() }catch(e){}
+      setTimeout(function(){try{chips();mobbar();think()}catch(e){}},400);
+      setTimeout(function(){try{chips();mobbar()}catch(e){}},1500);
+    } else if(tries>60){ clearInterval(iv) }
+  },150);
+})();
 </script>
 <script id="sai-thou">
 (function(){
