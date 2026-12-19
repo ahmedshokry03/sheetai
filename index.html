@@ -640,7 +640,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v61</span><span id="mode" class="mode"></span></div>
+    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v62</span><span id="mode" class="mode"></span></div>
     <div class="langsw" role="group" aria-label="لغة الواجهة"><button type="button" data-l="ar">ع</button><button type="button" data-l="en">A</button><button type="button" data-l="both">ع+A</button></div>
     <nav class="tools" aria-label="الأدوات">
       <div class="grp">
@@ -4873,6 +4873,46 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 })();
 
 </script>
+<script id="v62-js">
+/* v62: default widths so the first four content columns fit a 360px phone, and a right-edge hint when columns sit off-screen */
+(function(){
+  function avail(){ return Math.max(200, Math.max(280, Math.min(window.innerWidth,1400)-32) - 52) }
+  function widthsFor(n){ var a=avail(), base=[0.34,0.19,0.24,0.23], w=[], first=Math.min(4,n), sum=0, i;
+    for(i=0;i<first;i++) sum+=base[i];
+    for(i=0;i<first;i++) w[i]=Math.max(44, Math.floor(a*base[i]/sum));
+    for(i=first;i<n;i++) w[i]=96;
+    return w }
+  function apply(){ var A=window.__app; if(!A||!A.wb||!A.grid) return;
+    var sh=A.wb.sheets[A.wb.active]; if(!sh||!sh.wAuto) return;
+    var g=A.grid[A.wb.active]; if(!g||!g.setWidth) return;
+    var w=widthsFor((sh.data[0]||[]).length); sh.widths=sh.widths||{};
+    Object.keys(w).forEach(function(k){ sh.widths[k]=w[k]; try{ g.setWidth(+k,w[k]) }catch(e){} }); }
+  window.__sheetai62={widthsFor:widthsFor,avail:avail,apply:apply};
+  var rt=null;
+  window.addEventListener('resize',function(){ clearTimeout(rt); rt=setTimeout(apply,180) });
+  window.addEventListener('orientationchange',function(){ clearTimeout(rt); rt=setTimeout(apply,320) });
+  var h=null;
+  function scroller(){ var b=document.getElementById('sheet'); if(!b) return null;
+    var els=[b].concat(Array.prototype.slice.call(b.querySelectorAll('div')));
+    for(var i=0;i<els.length;i++){ var e=els[i]; if(e.scrollWidth>e.clientWidth+4&&e.clientWidth>80) return e }
+    return null }
+  function hint(){
+    var s=scroller(), show=!!s&&(s.scrollWidth-s.scrollLeft-s.clientWidth>6);
+    if(!show){ if(h) h.style.display='none'; return }
+    var r=s.getBoundingClientRect();
+    if(!h){ h=document.createElement('div'); h.id='saiScrollHint'; h.setAttribute('aria-hidden','true');
+      h.style.cssText='position:fixed;z-index:60;pointer-events:none;display:none;width:26px;border-radius:10px 0 0 10px;background:linear-gradient(to left,rgba(12,26,22,.14),rgba(12,26,22,0));color:#14503f;font-size:16px;font-weight:700;align-items:center;justify-content:center';
+      document.body.appendChild(h) }
+    h.dir='ltr';h.textContent='\u203A';
+    h.style.display='flex';
+    h.style.top=(r.top+2)+'px'; h.style.height=Math.max(0,r.height-4)+'px'; h.style.left=(r.right-26)+'px';
+  }
+  function hook(){ var s=scroller(); if(s&&!s.__saiH){ s.__saiH=1; s.addEventListener('scroll',hint,{passive:true}) } hint() }
+  var n=0, iv=setInterval(function(){ n++; try{ hook() }catch(e){} if(n>40) clearInterval(iv) },250);
+  window.addEventListener('scroll',hint,true);
+  setInterval(hint,1500);
+})();
+</script>
 <style id="sai-v57-css">
 #saiStart{display:flex;gap:8px;flex-wrap:wrap;padding:8px 12px 4px;justify-content:center}
 #saiStart button{border:1px solid #cfe3da;background:#f5fbf8;color:#14503f;border-radius:999px;padding:8px 13px;font:inherit;font-size:13px;font-weight:600;min-height:40px}
@@ -4910,7 +4950,6 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     ['شبت',40,6,'=B12*C12','2026-12-06','مزرعة النيل',''],
     ['جرجير',35,11,'=B13*C13','2026-12-06','مزرعة النيل','']
   ]}
-  var SAMPLE_W={0:92,1:64,2:76,3:88,4:88,5:104,6:130};
   function isEmptySheet(){
     var d=(window.__app.wb.sheets[window.__app.wb.active||0]||{}).data||[];
     for(var i=0;i<d.length;i++){var r=d[i]||[];for(var j=0;j<r.length;j++){if(String(r[j]==null?'':r[j]).trim()!=='')return false}}
@@ -4920,13 +4959,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     if(!isEmptySheet()) return;
     var rows=sampleRows(), cells={};
     rows.forEach(function(r,i){r.forEach(function(v,j){ if(v!==''&&v!=null) cells[colName(j)+(i+1)]=v })});
-    /* widths first: the grid build that set_cells triggers reads them, so they survive the rebuild */
-    try{ var ws=window.__app.wb.sheets[0]; ws.widths={}; Object.keys(SAMPLE_W).forEach(function(k){ ws.widths[k]=SAMPLE_W[k] }); }catch(e){}
     try{ window.__silent=1; window.__app.runToolAction({type:'set_cells',cells:cells},''); }catch(e){}
-    try{
-      var g=window.__app.grid&&window.__app.grid[0];
-      if(g&&g.setWidth){ Object.keys(SAMPLE_W).forEach(function(k){ try{g.setWidth(+k, SAMPLE_W[k])}catch(e){} }) }
-    }catch(e){}
     setTimeout(function(){window.__silent=0},600);
 
   }
