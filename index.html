@@ -5,6 +5,8 @@ main{overflow:hidden}
 #sheet{height:36.5dvh;min-height:36.5dvh;overflow:hidden}
 .chat{height:46dvh;min-height:46dvh}
 </style>
+<style id="sai-pin">#form{position:fixed;inset-inline:0;bottom:0;z-index:45;background:var(--card);padding-bottom:calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px #0b1f1a12}body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}@media (min-width:720px){#form{position:static;box-shadow:none}body{padding-bottom:0}}</style>
+<style id="sai-start-css">#modeBar[hidden]{display:flex}body.demoDone #saiDemo{display:none}#saiDemo{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 12px 2px}#saiDemo button{font:inherit;font-size:15.5px;font-weight:800;color:#fff;background:#0b6b57;border:0;border-radius:14px;padding:14px 22px;min-height:52px;box-shadow:0 6px 18px rgba(11,107,87,.25);cursor:pointer}#saiDemo .sai-hint{font-size:12px;color:#55625e}.saistart{display:flex;gap:8px;flex-wrap:wrap;padding:8px 12px 4px;justify-content:center}.saistart[hidden]{display:none}.saistart button{border:1px solid #cfe3da;background:#f5fbf8;color:#14503f;border-radius:999px;padding:8px 13px;font:inherit;font-size:13px;font-weight:600;min-height:40px}.saistart .sai-empty{background:#fff;border-color:#e3e0d8;color:#5c6a66}[data-theme=dark] #saiDemo .sai-hint{color:#a9b8b3}[data-theme=dark] .saistart button{background:#16241f;border-color:#2b3d36;color:#cfe8df}[data-theme=dark] .saistart .sai-empty{background:#12191d;border-color:#27373d;color:#93a39e}</style>
 <style id="v50-ver">.ver{font-size:11px;font-weight:700;color:#55625e;background:#f1f0ec;border:1px solid #d9d5cc;border-radius:6px;padding:1px 6px;margin-inline-start:5px;vertical-align:middle;direction:ltr;unicode-bidi:isolate;letter-spacing:.02em}h1.bn{margin:0;padding:0;font:inherit;font-weight:inherit;line-height:inherit;display:inline}</style>
 <style id="v49-tabs">.jtabs-border{display:none!important}.jtabs-headers,.jtabs-headers-container{scrollbar-width:none;-ms-overflow-style:none}
 .jtabs-headers::-webkit-scrollbar,.jtabs-headers-container::-webkit-scrollbar{display:none;height:0;width:0}</style>
@@ -640,7 +642,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><span class="logo" data-ic="xlsx"></span><h1 class="bn">شيت AI</h1><span class="ver" id="appVer" title="إصدار التطبيق">v69</span><span id="mode" class="mode"></span></div>
+    <div class="brand"><span class="logo" data-ic="xlsx"></span><h1 class="bn">شيت AI</h1><span class="ver" id="appVer" title="إصدار التطبيق">v72</span><span id="mode" class="mode"></span></div>
     <div class="langsw" role="group" aria-label="لغة الواجهة"><button type="button" data-l="ar">ع</button><button type="button" data-l="en">A</button><button type="button" data-l="both">ع+A</button></div>
     <nav class="tools" aria-label="الأدوات">
       <div class="grp">
@@ -693,6 +695,13 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   <section class="chat">
     <div id="log"></div>
     <div id="chips"></div>
+    <div id="saiDemo"><button type="button" id="saiDemoBtn">دوس وشوف الشيت بيتغيّر</button><div class="sai-hint">الأمر: «رتّب حسب السعر» — بيتنفّذ على جهازك</div></div>
+    <div id="saiStart" class="saistart" hidden>
+      <button type="button" data-cmd="اجمع عمود الكمية">اجمع الكمية</button>
+      <button type="button" data-cmd="رتّب حسب السعر">رتّب حسب السعر</button>
+      <button type="button" data-cmd="اعمل رسم بياني للكمية">اعمل رسم بياني للكمية</button>
+      <button type="button" data-cmd="" class="sai-empty">ابدأ بشيت فاضي</button>
+    </div>
     <div class="examples" id="examples"></div>
     <div id="palette" aria-label="أوامر جاهزة بضغطة واحدة"></div>
     <div id="budget" class="budget" hidden></div>
@@ -5106,6 +5115,35 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
     };
   }
   ready();
+})();
+</script>
+<script id="v72-js">
+/* v72: the demo button and the ready-made commands live in the HTML, so the layout never shifts to make room for them */
+(function(){
+  var tries=0;
+  function wire(){
+    var A=window.__app;
+    if(!A||!A.runCommand){ if(tries++<200) setTimeout(wire,100); return }
+    var demo=document.getElementById('saiDemo'), start=document.getElementById('saiStart'), btn=document.getElementById('saiDemoBtn');
+    if(btn&&!btn.__w){
+      btn.__w=1;
+      btn.onclick=function(){
+        btn.disabled=true;
+        try{ A.runCommand('رتّب حسب السعر') }catch(e){}
+        setTimeout(function(){ document.body.classList.add('demoDone'); if(demo) demo.hidden=true; if(start) start.hidden=false },650);
+      };
+    }
+    if(start&&!start.__w){
+      start.__w=1;
+      start.addEventListener('click',function(ev){
+        var b=ev.target.closest('button'); if(!b) return;
+        var cmd=b.getAttribute('data-cmd')||'';
+        if(!cmd){ try{ A.reset() }catch(e){} start.hidden=true; if(demo) demo.hidden=true; return }
+        try{ A.runCommand(cmd) }catch(e){}
+      });
+    }
+  }
+  wire();
 })();
 </script>
 <style id="sai-v57-css">
