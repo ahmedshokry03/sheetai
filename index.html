@@ -640,7 +640,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v51</span><span id="mode" class="mode"></span></div>
+    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v52</span><span id="mode" class="mode"></span></div>
     <div class="langsw" role="group" aria-label="لغة الواجهة"><button type="button" data-l="ar">ع</button><button type="button" data-l="en">A</button><button type="button" data-l="both">ع+A</button></div>
     <nav class="tools" aria-label="الأدوات">
       <div class="grp">
@@ -4868,6 +4868,29 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 })();
 
 </script>
+<style id="v52-ui">
+.top{min-height:54px}
+.top button,.top summary{min-height:40px;border-radius:11px}
+.top .ic,.top button .ic{width:19px;height:19px}
+#sheet{border-radius:14px;box-shadow:0 1px 2px rgba(16,32,28,.05),0 10px 28px rgba(16,32,28,.05)}
+#sheet .jss_worksheet tbody td{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--ac,#0b6b57);outline-offset:2px}
+.chat .m.a,.chat .m.u{line-height:1.7}
+.sj-fmtbar{background:var(--card,#fff);border-bottom:1px solid var(--line,#e7efeb)}
+[data-theme=dark] .sj-fmtbar{background:var(--card,#12191d);border-bottom-color:var(--line,#27373d)}
+[data-theme=dark] .sj-fmtbar button,[data-theme=dark] .sj-fmtbar .chip{background:var(--card2,#182022);border-color:var(--line,#27373d);color:var(--ink,#dbe6e3)}
+@media (max-width:640px){
+  .top{min-height:56px}
+  .top button,.top summary,.top .ibtn{min-width:44px;min-height:44px;border-radius:12px}
+  .top .menu button,.top .menu .ibtn{min-height:42px}
+  #mobbar button{width:44px;height:44px;min-height:44px}
+  .grp.pinned button,.grp.pinned .more summary{width:44px;height:44px;min-height:44px}
+  .menu button,.menu .ibtn{min-height:42px}
+  .top .ic,.top button .ic{width:20px;height:20px}
+  .sj-fmtbar button,.sj-fmtbar .chip{min-height:36px}
+}
+@media (min-width:900px){ .top{min-height:52px} }
+</style>
 <script id="v38-js">
 /* ===== v38: Excel-style error display in cells (Error: #NUM! -> #NUM!) ===== */
 (function(){
