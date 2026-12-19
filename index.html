@@ -640,7 +640,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v62</span><span id="mode" class="mode"></span></div>
+    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v63</span><span id="mode" class="mode"></span></div>
     <div class="langsw" role="group" aria-label="لغة الواجهة"><button type="button" data-l="ar">ع</button><button type="button" data-l="en">A</button><button type="button" data-l="both">ع+A</button></div>
     <nav class="tools" aria-label="الأدوات">
       <div class="grp">
@@ -4911,6 +4911,57 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   var n=0, iv=setInterval(function(){ n++; try{ hook() }catch(e){} if(n>40) clearInterval(iv) },250);
   window.addEventListener('scroll',hint,true);
   setInterval(hint,1500);
+})();
+</script>
+<script id="v63-js">
+/* v63: command rules that used to ask instead of acting — add a named empty column, delete empty rows */
+(function(){
+  function norm(t){ return String(t||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/\s+/g,' ').trim() }
+  function sheet(){ try{ var A=window.__app; return A.wb.sheets[A.wb.active||0] }catch(e){ return null } }
+  function empty(v){ return v==null || String(v).trim()==='' }
+  function rules(raw){
+    var t=norm(raw), sh=sheet(); if(!sh) return null;
+
+    // add a column by name only, no formula needed
+    if(/(?:ضيف|اضف|أضف|زود|اعمل|عمل)\s+عمود/.test(t) && /(?:اسمه|باسم|بإسم|اسم)/.test(t) && t.indexOf('=')<0
+       && !/(?:من|فى|في)\s+\S+\s*(?:\*|×|x)\s*\S+/.test(t) && !/خصم|ضريبة|نسبة|معادلة/.test(t)){
+      var m=/(?:اسمه|باسم|بإسم|اسم)\s+([^\s=:،,]+)/.exec(t);
+      var name=m?m[1]:'';
+      if(name){
+        return {message:'ضفت عمود "'+name+'" فاضي. اكتب فيه اللي تحبه، أو قول «املأ العمود '+name+' بـ ...» وأنا أكمله.',actions:[{type:'add_column',header:name}]};
+      }
+    }
+
+    // delete empty rows
+    if(/(?:احذف|امسح|شيل|نضف|نظف)/.test(t) && /صف/.test(t) && /(?:فاضي|فاضيه|فاضية|فارغ|فارغه|فارغة|فضا)/.test(t)){
+      var rows=[], d=sh.data||[];
+      for(var r=1;r<d.length;r++){ var row=d[r]||[]; if(row.every(empty)) rows.push(r+1) }
+      if(!rows.length) return {message:'مفيش صفوف فاضية في الشيت — كل الصفوف فيها بيانات.',actions:[]};
+      return {message:'مسحت '+rows.length+' صف فاضي (الترقيم اتلم لوحده).',actions:[{type:'delete_rows',rows:rows}]};
+    }
+    return null;
+  }
+  window.__r63=rules;
+  var tries=0;
+  function wrap(){
+    var A=window.__app;
+    if(!A||!A.runCommand){ if(tries++<200) setTimeout(wrap,100); return }
+    if(A.__r63w) return;
+    A.__r63w=1;
+    var orig=A.runCommand.bind(A);
+    A.runCommand=function(cmd){
+      var r=null; try{ r=rules(cmd) }catch(e){}
+      if(r&&r.actions&&r.actions.length){
+        var out=[];
+        try{ r.actions.forEach(function(a){ try{ out.push(A.runToolAction(a,cmd)) }catch(e){ out.push('ERR '+e.message) } }) }catch(e){}
+        try{ A.grid[A.wb.active].updateSelectionFromCoords&&A.grid[A.wb.active].updateSelectionFromCoords(0,0) }catch(e){}
+        return Promise.resolve(r.message);
+      }
+      if(r&&!r.actions.length){ return Promise.resolve(r.message) }
+      return orig(cmd);
+    };
+  }
+  wrap();
 })();
 </script>
 <style id="sai-v57-css">
