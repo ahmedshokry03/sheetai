@@ -640,7 +640,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v52</span><span id="mode" class="mode"></span></div>
+    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v53</span><span id="mode" class="mode"></span></div>
     <div class="langsw" role="group" aria-label="لغة الواجهة"><button type="button" data-l="ar">ع</button><button type="button" data-l="en">A</button><button type="button" data-l="both">ع+A</button></div>
     <nav class="tools" aria-label="الأدوات">
       <div class="grp">
@@ -4879,6 +4879,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 .sj-fmtbar{background:var(--card,#fff);border-bottom:1px solid var(--line,#e7efeb)}
 [data-theme=dark] .sj-fmtbar{background:var(--card,#12191d);border-bottom-color:var(--line,#27373d)}
 [data-theme=dark] .sj-fmtbar button,[data-theme=dark] .sj-fmtbar .chip{background:var(--card2,#182022);border-color:var(--line,#27373d);color:var(--ink,#dbe6e3)}
+.sj-fmtbar{-webkit-mask-image:linear-gradient(to left,#0000 0,#000 18px,#000 100%);mask-image:linear-gradient(to left,#0000 0,#000 18px,#000 100%)}
 @media (max-width:640px){
   .top{min-height:56px}
   .top button,.top summary,.top .ibtn{min-width:44px;min-height:44px;border-radius:12px}
@@ -4886,6 +4887,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   #mobbar button{width:44px;height:44px;min-height:44px}
   .grp.pinned button,.grp.pinned .more summary{width:44px;height:44px;min-height:44px}
   .menu button,.menu .ibtn{min-height:42px}
+  #palette .palrow{flex-wrap:wrap;overflow-x:visible;padding-inline:8px;row-gap:6px}
   .top .ic,.top button .ic{width:20px;height:20px}
   .sj-fmtbar button,.sj-fmtbar .chip{min-height:36px}
 }
