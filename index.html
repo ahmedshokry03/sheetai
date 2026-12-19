@@ -640,7 +640,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v64</span><span id="mode" class="mode"></span></div>
+    <div class="brand"><span class="logo" data-ic="xlsx"></span><span class="bn">شيت AI</span><span class="ver" id="appVer" title="إصدار التطبيق">v65</span><span id="mode" class="mode"></span></div>
     <div class="langsw" role="group" aria-label="لغة الواجهة"><button type="button" data-l="ar">ع</button><button type="button" data-l="en">A</button><button type="button" data-l="both">ع+A</button></div>
     <nav class="tools" aria-label="الأدوات">
       <div class="grp">
@@ -4939,6 +4939,61 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
       if(!rows.length) return {message:'مفيش صفوف فاضية في الشيت — كل الصفوف فيها بيانات.',actions:[]};
       return {message:'مسحت '+rows.length+' صف فاضي (الترقيم اتلم لوحده).',actions:[{type:'delete_rows',rows:rows}]};
     }
+    // delete the last column
+    if(/(?:شيل|احذف|امسح|الغي|ألغي)/.test(t) && /(?:الاخير|الأخير|الاخيره|الأخيرة|الاخيرة)/.test(t) && /عمود/.test(t)){
+      var hh=(sh.data[0]||[]), last=-1;
+      for(var i9=hh.length-1;i9>=0;i9--){ if(String(hh[i9]==null?'':hh[i9]).trim()!==''){ last=i9; break } }
+      if(last<0) return {message:'الشيت فاضي، مفيش عمود أشيله.',actions:[]};
+      var lt=String.fromCharCode(65+last);
+      return {message:'شلت العمود الأخير "'+String(hh[last])+'" ('+lt+'). دوس تراجع لو مش ده اللي قصدته.',actions:[{type:'delete_columns',columns:[lt]}]};
+    }
+
+    // a new sheet by name
+    if(/(?:اعمل|ضيف|اضف|أضف|زود|فتح)\s+(?:لي\s+)?(?:شيت|جدول|ورقه|ورقة|sheet)\s+(?:جديد|جديده|جديدة)?\s*(?:اسمه|باسم|بإسم|اسم)?\s*([^\s=:،,]+)?/.test(t) && /(?:شيت|جدول|ورقه|ورقة|sheet)/.test(t) && /(?:جديد|جديده|جديدة)/.test(t)){
+      var mm=/(?:اسمه|باسم|بإسم|اسم)\s+([^\s=:،,]+)/.exec(t);
+      var sname=mm?mm[1]:'';
+      if(sname) return {message:'عملت شيت جديد اسمه "'+sname+'".',actions:[{type:'new_sheet',name:sname}]};
+      return {message:'عايز الشيت الجديد اسمه إيه؟ اكتب: «اعمل شيت جديد اسمه مصاريف».',actions:[]};
+    }
+
+    // rename the current sheet
+    if(/(?:غير|غيّر|بدل|بدّل|سمي|سمّي)\s+اسم\s+(?:الشيت|الورقه|الورقة|الجدول|شيت|ورقة)[\d\u0660-\u0669]*/.test(t) || /(?:غير|غيّر|سمي|سمّي)\s+(?:الشيت|الورقه|الورقة|الجدول)\s/.test(t)){
+      var rn=/(?:ل[ـ]?|الى|إلى|لـ)\s*([^\s=:،,]+)\s*$/.exec(t) || /(?:اسمه|باسم)\s+([^\s=:،,]+)/.exec(t);
+      var nn=rn?rn[1]:'';
+      if(nn) return {message:'غيرت اسم الشيت لـ "'+nn+'".',actions:[{type:'rename_sheet',name:nn}]};
+      return {message:'اكتب الاسم الجديد في الآخر: «غير اسم الشيت لـ يناير».',actions:[]};
+    }
+
+    // remove duplicates
+    if(/(?:شيل|احذف|امسح|نضف|نظف)/.test(t) && /(?:التكرار|المكرر|المكرره|المكررة|dup)/i.test(t)){
+      return {message:'شلت الصفوف المكررة (بيسيب أول نسخة من كل صف).',actions:[{type:'remove_duplicates'}]};
+    }
+
+    // add a column with a formula written by hand: «ضيف عمود الربح = السعر - التكلفة»
+    if(/(?:ضيف|اضف|أضف|اعمل|عمل|زود)\s+عمود/.test(t) && t.indexOf('=')>=0){
+      var pt=t.split('='), head=pt[0], expr=pt.slice(1).join('=').trim();
+      var nm=/(?:اسمه|باسم|بإسم|اسم)\s+([^\s=]+)\s*$/.exec(head) || /عمود\s+(?:جديد\s+)?([^\s=]+)\s*$/.exec(head);
+      var name=nm?nm[1]:'';
+      if(name && expr){
+        var hdr=(sh.data[0]||[]).map(function(x){return String(x==null?'':x).trim()});
+        var map=[];
+        hdr.forEach(function(h,i){ if(h){ map.push([h,i]); var bare=h.replace(/^ال/,''); if(bare&&bare!==h) map.push([bare,i]) } });
+        map.sort(function(a,b){return b[0].length-a[0].length});
+        var f=expr, used=0;
+        map.forEach(function(pair){ if(f.indexOf(pair[0])>=0){ f=f.split(pair[0]).join(String.fromCharCode(65+pair[1])); used++ } });
+        f=f.replace(/[×xX]/g,'*').replace(/÷/g,'/').replace(/[٠-٩]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-1632)}).replace(/\s+/g,'');
+        if(used && /^[A-Z0-9+\-*/().]+$/.test(f)){
+          var withRows=f.replace(/[A-Z]/g,function(c){return c+'{r}'});
+          return {message:'ضفت عمود "'+name+'" بمعادلة ='+withRows.replace(/\{r\}/g,'')+' — بتتحسب لكل صف لوحدها، ولو غلطت دوس تراجع.',actions:[{type:'add_column',header:name,formula:'='+withRows}]};
+        }
+        if(used){
+          var left=/[\u0600-\u06FF]+/.exec(f);
+          var cols=hdr.filter(Boolean).join(' \u00b7 ');
+          return {message:'المعادلة فيها "'+(left?left[0]:'حاجة')+'" وده مش اسم عمود في الشيت. الأعمدة اللي عندك: '+cols+'. اكتبها زي ما هي مكتوبة في العنوان.',actions:[]};
+        }
+      }
+    }
+
     // unify a date column to yyyy-mm-dd
     if(/(?:نسق|نسّق|تنسيق|ظبط|ضبط|وحّد|وحد)/.test(t) && /(?:تاريخ|التواريخ)/.test(t)){
       var dd=sh.data||[], hi=dd[0]||[], ci=-1, i2;
